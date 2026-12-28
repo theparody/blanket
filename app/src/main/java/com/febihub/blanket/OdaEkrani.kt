@@ -109,7 +109,7 @@ fun OdaEkrani(d: OdaDurumu, e: Eylemler, yuzenIzinVar: Boolean = true, ilkSohbet
                         Perde(film, Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(20.dp)), enCok = this@BoxWithConstraints.maxHeight * 0.45f) {
                             YuvarlakDugme(R.drawable.i_buyut, "Tam ekran", Modifier.align(Alignment.BottomEnd).padding(10.dp), 40.dp, Color(0x99000000)) { e.tamEkran(true) }
                         }
-                        d.video?.let { VideoKumandasi(it, e, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
+                        d.video?.let { VideoKumandasi(it, e, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp), ikiSatir = !yatay && this@BoxWithConstraints.maxHeight > 700.dp) }
                         film.filmSeviyesi?.let { SesSatiri(it, d, e, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp)) }
                         Spacer(Modifier.height(10.dp))
                     }
@@ -197,11 +197,15 @@ private fun SesSatiri(seviye: Float, d: OdaDurumu, e: Eylemler, modifier: Modifi
 }
 
 @Composable
-private fun VideoKumandasi(v: VideoDurumu, e: Eylemler, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+private fun VideoKumandasi(v: VideoDurumu, e: Eylemler, modifier: Modifier, ikiSatir: Boolean = false) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    // Uzun filmde ince ayar için çubuk ne kadar uzunsa o kadar iyi: yer varsa kendi satırını alır.
+    if (ikiSatir) IlerlemeCubugu(v.konum, v.sure, Modifier.fillMaxWidth(), e::videoGit)
+    Row(horizontalArrangement = Arrangement.spacedBy(if (ikiSatir) 18.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
     YuvarlakDugme(R.drawable.i_geri_sar, "10 saniye geri", boy = 40.dp, zemin = Color.Transparent) { e.videoGit((v.konum - 10_000).coerceAtLeast(0)) }
     YuvarlakDugme(if (v.oynuyor) R.drawable.i_duraklat else R.drawable.i_oynat, if (v.oynuyor) "Duraklat" else "Oynat", boy = 44.dp, zemin = Color.White, renk = Renk.Gece) { e.videoOynatDurdur() }
     YuvarlakDugme(R.drawable.i_ileri_sar, "10 saniye ileri", boy = 40.dp, zemin = Color.Transparent) { e.videoGit(v.konum + 10_000) }
-    IlerlemeCubugu(v.konum, v.sure, Modifier.weight(1f), e::videoGit)
+    if (!ikiSatir) IlerlemeCubugu(v.konum, v.sure, Modifier.weight(1f), e::videoGit)
+    }
 }
 
 // --- kişiler
@@ -270,7 +274,7 @@ private fun YatayFilm(d: OdaDurumu, film: Kisi, e: Eylemler, sohbet: Boolean, ro
             androidx.compose.animation.AnimatedVisibility(kumanda, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
                 Column(Modifier.safeDrawingPadding().padding(bottom = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                 film.filmSeviyesi?.let { SesSatiri(it, d, e, Modifier.width(if (d.paylasiyorum) 330.dp else 240.dp), 40.dp) }
-                d.video?.let { VideoKumandasi(it, e, Modifier.widthIn(max = 440.dp).fillMaxWidth(0.62f).clip(CircleShape).background(Color(0xCC1C1F33)).padding(start = 6.dp, end = 18.dp, top = 4.dp, bottom = 4.dp)) }
+                d.video?.let { VideoKumandasi(it, e, Modifier.fillMaxWidth(0.7f).clip(CircleShape).background(Color(0xCC1C1F33)).padding(start = 6.dp, end = 18.dp, top = 4.dp, bottom = 4.dp)) }
                 Row(
                     Modifier.clip(CircleShape).background(Color(0xCC1C1F33)).padding(8.dp), Arrangement.spacedBy(8.dp),
                 ) {
