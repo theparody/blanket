@@ -130,6 +130,7 @@ class AnaEkran : ComponentActivity(), Eylemler {
     override fun paylasmayiBirak() { Suren.oda.value?.ekraniBirak() }
     override fun yuzenIzni() { runCatching { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) } }
     override fun mesaj(metin: String) { Suren.oda.value?.mesaj(metin) }
+    override fun filmSesi(seviye: Float) { Suren.oda.value?.filmSesi(seviye) }
     override fun davet() {
         val kod = Kod.goster(Suren.oda.value?.durum?.value?.kod ?: return)
         val metin = "Blanket'te film odama gel.\nDavet kodu: $kod\n\nUygulama: https://github.com/theparody/blanket/releases/latest"

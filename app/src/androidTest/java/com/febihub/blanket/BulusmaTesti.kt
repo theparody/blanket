@@ -149,6 +149,11 @@ class BulusmaTesti {
         val (ew, eh) = cihaz.displayWidth to cihaz.displayHeight
         bekle("görüntü kırpılmıyor") { boy.get().let { it.second > 0 && kotlin.math.abs(it.first.toFloat() / it.second - ew.toFloat() / eh) < 0.03f } }; cek("5-paylasan")
 
+        // İzleyen kısınca paylaşanda kısılır; paylaşan çubuğa dokununca izleyen görür.
+        bekle("seviye karşıda") { b.d().paylasan?.filmSeviyesi == FilmSesi.VARSAYILAN }
+        b.filmSesi(0.2f); bekle("izleyen kıstı") { a.d().filmSeviyesi == 0.2f && b.d().paylasan?.filmSeviyesi == 0.2f }
+        cihaz.findObject(By.desc("Film sesi")).click(); bekle("çubuğa dokununca ortaya geldi") { a.d().filmSeviyesi in 0.4f..0.6f }
+
         cihaz.pressHome()
         assertNotNull("yüzen kameralar ana ekranda", cihaz.wait(Until.findObject(By.desc("Küçült")), 15_000)); assertNotNull("kendi kameram da yüzen pencerede", cihaz.wait(Until.findObject(By.text("Sen")), 5_000)); cek("6-yuzen")
         cihaz.findObject(By.desc("Sohbet")).click()

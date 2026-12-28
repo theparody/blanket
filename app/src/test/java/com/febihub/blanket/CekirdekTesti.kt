@@ -94,6 +94,17 @@ class CekirdekTesti {
         f.mikrofonAcik = false; f.karistir(t, 1, 8); assertEquals(0, t.getShort(2).toInt())
     }
 
+    @Test fun filmSesiKisilir() {
+        assertEquals(0f, FilmSesi.kazanc(0f)); assertEquals(0.25f, FilmSesi.kazanc(0.5f)); assertEquals(1f, FilmSesi.kazanc(1f))
+        val f = FilmSesi(); val t = ByteBuffer.allocateDirect(960).order(ByteOrder.nativeOrder())
+        f.denemeIcin(ShortArray(4800) { 8000 })
+        f.karistir(t, 1, 960); assertEquals(2000, t.getShort(700).toInt()) // başlangıçta dörtte bir güç
+        f.seviye = 0f; f.karistir(t.apply { clear(); repeat(480) { putShort(it * 2, 0) } }, 1, 960)
+        repeat(480) { t.putShort(it * 2, 0) }; f.karistir(t, 1, 960); assertEquals(0, t.getShort(700).toInt())
+        f.seviye = 1f; f.karistir(t, 1, 960); repeat(480) { t.putShort(it * 2, 100) }
+        f.karistir(t, 1, 960); assertEquals(8100, t.getShort(700).toInt()) // konuşma aynı kalır
+    }
+
     @Test fun olcekVeSdp() {
         assertEquals(1280 to 576, EkranYakala.olcekle(2400, 1080)); assertEquals(576 to 1280, EkranYakala.olcekle(1080, 2400))
         val s = "a=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\na=rtpmap:63 red/48000/2\r\n"
