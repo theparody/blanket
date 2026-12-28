@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -163,13 +164,18 @@ fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, o
     LaunchedEffect(son?.no) { if (son != null && gelen > gorulen) { gorunen = son.no; delay(5000); gorunen = null } }
     // Kendi kameran da burada: odada tek başınayken bile nasıl göründüğünü görürsün.
     val yuzler = d.kisiler + Kisi("ben", "Sen", bagli = true, mikrofon = d.mikrofon, kamera = d.kamera, kameraIzi = d.kameram)
-    val sutun = if (yuzler.size > 2) 2 else 1
+    // Yatay ekran alçaktır: kameralar küçülüp yan yana dizilir ki düğmeler dışarıda kalmasın.
+    val alcak = LocalConfiguration.current.screenHeightDp < 480
+    val sutun = if (alcak) (if (yuzler.size > 4) 3 else yuzler.size.coerceAtMost(2)) else if (yuzler.size > 2) 2 else 1
+    val karoEn = if (alcak) 92.dp else 100.dp
+    val karoBoy = if (alcak) 70.dp else if (sutun == 1) 118.dp else 86.dp
+    val en = karoEn * sutun + 6.dp * (sutun - 1)
     Column(suruklenir.clip(RoundedCornerShape(24.dp)).background(Color(0xD91C1F33)).padding(6.dp), Arrangement.spacedBy(6.dp)) {
         yuzler.chunked(sutun).forEach { sira ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 sira.forEach { k ->
                     key(k.id) {
-                        Box(Modifier.size(100.dp, if (sutun == 1) 118.dp else 86.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2A2E47)), Alignment.Center) {
+                        Box(Modifier.size(karoEn, karoBoy).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2A2E47)), Alignment.Center) {
                             if (k.kamera && k.bagli) LocalGoruntu.current(k.kameraIzi, k.id == "ben" && d.onKamera, true) {} else Harfler(k.ad, boy = 44.dp)
                             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
                             Text(k.ad, Modifier.align(Alignment.BottomStart).padding(8.dp, 6.dp), style = Yazi.Etiket, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -178,9 +184,9 @@ fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, o
                 }
             }
         }
-        if (son != null && gorunen == son.no) Text("${son.ad}: ${son.metin}", Modifier.width(100.dp * sutun).padding(4.dp), style = Yazi.Etiket, maxLines = 4, overflow = TextOverflow.Ellipsis)
-        if (d.filmSesiVar) FilmSesiCubugu(d.filmSeviyesi, Modifier.width(if (sutun == 1) 100.dp else 206.dp), 36.dp, filmSesi)
-        Row(Modifier.width(if (sutun == 1) 100.dp else 206.dp), Arrangement.SpaceEvenly) {
+        if (son != null && gorunen == son.no) Text("${son.ad}: ${son.metin}", Modifier.width(en).padding(4.dp), style = Yazi.Etiket, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        if (d.filmSesiVar) FilmSesiCubugu(d.filmSeviyesi, Modifier.width(en), 36.dp, filmSesi)
+        Row(Modifier.width(en), Arrangement.SpaceEvenly) {
             YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", boy = 44.dp, rozet = rozet) { odaklan(true) }
             YuvarlakDugme(R.drawable.i_kucult, "Küçült", boy = 44.dp) { kucuk = true }
         }
