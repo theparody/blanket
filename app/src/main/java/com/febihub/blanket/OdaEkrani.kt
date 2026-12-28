@@ -271,7 +271,7 @@ private fun YatayFilm(d: OdaDurumu, film: Kisi, e: Eylemler, sohbet: Boolean, ro
                 Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(10.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp),
             ) { karolar(d).forEach { k -> androidx.compose.runtime.key(k.id) { KisiKarosu(k, Modifier.size(104.dp, 78.dp), null, 16.dp) } } }
             if (!sohbet) SonMesaj(d, Modifier.align(Alignment.BottomStart).safeDrawingPadding().padding(12.dp)) { sohbetAc(true) }
-            androidx.compose.animation.AnimatedVisibility(kumanda, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
+            androidx.compose.animation.AnimatedVisibility(kumanda && !tepkiAcik, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
                 Column(Modifier.safeDrawingPadding().padding(bottom = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                 film.filmSeviyesi?.let { SesSatiri(it, d, e, Modifier.width(if (d.paylasiyorum) 330.dp else 240.dp), 40.dp) }
                 d.video?.let { VideoKumandasi(it, e, Modifier.fillMaxWidth(0.7f).clip(CircleShape).background(Color(0xCC1C1F33)).padding(start = 6.dp, end = 18.dp, top = 4.dp, bottom = 4.dp)) }
