@@ -12,7 +12,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
@@ -94,7 +93,7 @@ class BulusmaTesti {
         c.kapat(); odalar -= c
         bekle("ayrılan düştü") { a.d().kisiler.size == 1 && b.d().kisiler.size == 1 }
         val c2 = oda("Emre", BellekPosta(alan)); bekle("geri geldi") { c2.d().kisiler.count { it.bagli } == 2 }
-        assertEquals("Ferhat", c2.d().paylasan?.ad)
+        bekle("paylaşanı öğrendi") { c2.d().paylasan?.ad == "Ferhat" }
         val k2 = kareSay(c2.d().paylasan!!.ekranIzi); bekle("sonradan gelen de filmi görüyor") { k2.get() > 5 }
     }
 
@@ -139,7 +138,7 @@ class BulusmaTesti {
         cihaz.setOrientationLeft(); bekle("ekran döndü", 40) { boy.get().first > boy.get().second }; cek("8-yuzen-yatay"); cihaz.setOrientationNatural(); cihaz.unfreezeRotation()
 
         a.ekraniBirak(); bekle("paylaşım bitti") { b.d().paylasan == null }
-        b.isle { b.yakala(SahteEkran()) }; bekle("öbürü paylaşıyor") { a.d().paylasan != null }
+        b.kamera(false); b.isle { b.yakala(SahteEkran()) }; bekle("öbürü paylaşıyor") { a.d().paylasan != null }
         baglam.startActivity(Intent(baglam, AnaEkran::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         assertNotNull(cihaz.wait(Until.findObject(By.desc("Tam ekran")), 15_000)); cek("9-izleyen")
         cihaz.findObject(By.desc("Tam ekran")).click(); Thread.sleep(2500); cek("10-izleyen-tam")

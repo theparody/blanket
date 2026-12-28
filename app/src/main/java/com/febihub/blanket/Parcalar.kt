@@ -81,12 +81,12 @@ val Inter = FontFamily(
 )
 
 object Yazi {
-    val Dev = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 44.sp, lineHeight = 48.sp, letterSpacing = (-0.035).em)
-    val Baslik = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.02).em)
-    val Govde = TextStyle(fontFamily = Inter, fontSize = 17.sp, lineHeight = 23.sp, letterSpacing = (-0.012).em)
+    val Dev = TextStyle(color = Color.White, fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 44.sp, lineHeight = 48.sp, letterSpacing = (-0.035).em)
+    val Baslik = TextStyle(color = Color.White, fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.02).em)
+    val Govde = TextStyle(color = Color.White, fontFamily = Inter, fontSize = 17.sp, lineHeight = 23.sp, letterSpacing = (-0.012).em)
     val Vurgu = Govde.copy(fontWeight = FontWeight.SemiBold)
-    val Kucuk = TextStyle(fontFamily = Inter, fontSize = 14.sp, lineHeight = 19.sp)
-    val Etiket = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 15.sp)
+    val Kucuk = TextStyle(color = Color.White, fontFamily = Inter, fontSize = 14.sp, lineHeight = 19.sp)
+    val Etiket = TextStyle(color = Color.White, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 15.sp)
 }
 
 @Composable
@@ -113,7 +113,7 @@ fun BuyukDugme(
     @DrawableRes simge: Int? = null, yap: () -> Unit,
 ) = Row(
     modifier.dokun(acik = acik && !bekliyor, yap = yap).clip(RoundedCornerShape(18.dp))
-        .background(if (acik) zemin else zemin.copy(alpha = zemin.alpha * 0.4f)).defaultMinSize(minHeight = 56.dp).padding(horizontal = 20.dp, vertical = 14.dp),
+        .background(if (acik) zemin else zemin.copy(alpha = zemin.alpha * 0.4f)).defaultMinSize(minHeight = 56.dp).padding(horizontal = 12.dp, vertical = 14.dp),
     Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
 ) {
     if (bekliyor) CircularProgressIndicator(Modifier.size(22.dp), renk, 2.5.dp)

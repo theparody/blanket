@@ -162,10 +162,8 @@ private fun PaylasimKarti(d: OdaDurumu, e: Eylemler, yuzenIzinVar: Boolean) = Co
         }
     }
     if (!d.filmSesiVar) Text(if (Build.VERSION.SDK_INT < 29) "Android 10 öncesinde film sesi paylaşılamıyor." else "Film sesi alınamadı. Mikrofon iznini kontrol et.", style = Yazi.Kucuk, color = Renk.Seftali)
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-        if (!yuzenIzinVar) BuyukDugme("Kameraları göster", Modifier.weight(1f), dolu = false, yap = e::yuzenIzni)
-        BuyukDugme("Paylaşmayı bitir", Modifier.weight(1f), dolu = false, renk = Color(0xFFFF8A80), yap = e::paylasmayiBirak)
-    }
+    if (!yuzenIzinVar) BuyukDugme("Kameraları filmin üstünde göster", Modifier.fillMaxWidth(), yap = e::yuzenIzni)
+    BuyukDugme("Paylaşmayı bitir", Modifier.fillMaxWidth(), dolu = false, renk = Color(0xFFFF8A80), yap = e::paylasmayiBirak)
 }
 
 // --- kişiler
@@ -182,7 +180,9 @@ private fun Izgara(d: OdaDurumu, e: Eylemler, modifier: Modifier, yatay: Boolean
     val basik = yatay || maxHeight < maxWidth * 0.75f
     val sutun = when { liste.size == 1 -> 1; basik -> if (liste.size <= 4 && maxWidth > maxHeight * 1.2f) liste.size else 3; liste.size == 2 -> 1; else -> 2 }
     Column(Modifier.fillMaxSize(), Arrangement.spacedBy(10.dp)) {
-        liste.chunked(sutun).forEach { sira ->
+        // Tek sayıda kişide geniş yer sana değil, karşındakine düşer.
+        val siralar = if (sutun == 2 && liste.size % 2 == 1) listOf(liste.take(1)) + liste.drop(1).chunked(2) else liste.chunked(sutun)
+        siralar.forEach { sira ->
             Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
                 sira.forEach { k -> androidx.compose.runtime.key(k.id) { KisiKarosu(k, Modifier.weight(1f).fillMaxHeight(), e::cevir) } }
             }

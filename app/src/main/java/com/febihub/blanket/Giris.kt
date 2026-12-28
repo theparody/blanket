@@ -79,13 +79,13 @@ fun Giris(ilkAd: String, bekliyor: Boolean, bilgi: String?, odaAc: (String) -> U
         val altYazi = !yatay || maxHeight > 420.dp
         BattaniyeSahnesi(yatay)
         Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 24.dp, vertical = 20.dp)) {
-            Column(Modifier.align(Alignment.TopStart).widthIn(max = 340.dp)) {
+            Column(Modifier.align(Alignment.TopStart).widthIn(max = 310.dp)) {
                 Text("Blanket", style = Yazi.Dev)
                 Spacer(Modifier.height(6.dp))
                 if (altYazi) Text("Uzaktakilerle aynı battaniyenin altında film izle.", style = Yazi.Govde, color = Renk.Soluk)
             }
             Column(
-                Modifier.align(if (yatay) Alignment.CenterEnd else Alignment.BottomCenter).widthIn(max = 420.dp).fillMaxWidth(if (yatay) 0.46f else 1f)
+                Modifier.align(if (yatay) Alignment.CenterEnd else Alignment.BottomCenter).then(if (yatay) Modifier.width(330.dp) else Modifier.widthIn(max = 420.dp).fillMaxWidth())
                     .verticalScroll(rememberScrollState()),
                 Arrangement.spacedBy(12.dp),
             ) {
@@ -96,14 +96,14 @@ fun Giris(ilkAd: String, bekliyor: Boolean, bilgi: String?, odaAc: (String) -> U
                     keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { odak.clearFocus() }),
                     decorationBox = { alan ->
-                        Row(Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0x8011142A)).height(56.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.clip(RoundedCornerShape(18.dp)).background(if (yatay) Color(0xE6343064) else Color(0x8011142A)).height(56.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("Adın", Modifier.width(64.dp), style = Yazi.Govde, color = Renk.Soluk)
                             Box { if (ad.isEmpty()) Text("Misafir", color = Color(0x80FFFFFF)); alan() }
                         }
                     },
                 )
                 BuyukDugme("Oda aç", Modifier.fillMaxWidth(), bekliyor = bekliyor && !kodAcik) { odak.clearFocus(); odaAc(ad) }
-                BuyukDugme("Kodla katıl", Modifier.fillMaxWidth(), dolu = false, zemin = Color(0x5911142A), acik = !bekliyor) { odak.clearFocus(); kodAcik = true }
+                BuyukDugme("Kodla katıl", Modifier.fillMaxWidth(), dolu = false, zemin = if (yatay) Color(0xE6343064) else Color(0x5911142A), acik = !bekliyor) { odak.clearFocus(); kodAcik = true }
             }
         }
     }
