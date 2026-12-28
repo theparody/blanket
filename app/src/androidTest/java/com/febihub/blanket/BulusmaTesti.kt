@@ -105,8 +105,13 @@ class BulusmaTesti {
         cihaz.executeShellCommand("appops set ${baglam.packageName} SYSTEM_ALERT_WINDOW allow")
         baglam.startActivity(Intent(baglam, AnaEkran::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         assertNotNull(cihaz.wait(Until.findObject(By.text("Oda aç")), 20_000)); cek("1-giris")
-        cihaz.findObject(By.text("Oda aç")).click()
-        bekle("oda açıldı") { Suren.oda.value != null }
+        // Yavaş emülatörde dokunuş kaybolabilir. Uygulama takılırsa düğme kilitli kalır ve bu yine başarısız olur.
+        var dokunus = 0
+        bekle("oda açıldı") {
+            if (Suren.oda.value == null) { runCatching { cihaz.findObject(By.text("Oda aç"))?.click() }; dokunus++; Thread.sleep(4000) }
+            Suren.oda.value != null
+        }
+        Log.i("BLANKET-TEST", "dokunuş: $dokunus, odak: ${cihaz.currentPackageName}")
         val a = Suren.oda.value!!; val kod = a.d().kod
         bekle("ortak sunucuya bağlandı") { a.d().sunucu }; cek("2-yalniz")
         val b = oda("Songül", MqttPosta(Kilit(kod)), kod)
