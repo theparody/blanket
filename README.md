@@ -20,14 +20,16 @@ Film telefonundaysa ekran paylaşmana gerek yok: film düğmesinden **Telefondak
 
 - Netflix, Disney+ gibi korumalı uygulamalar ekran paylaşımında **siyah** görünür. Bunu uygulamalar kendisi engeller.
 - Bazı uygulamalar ses paylaşımını da kapatır; o zaman görüntü gider, ses gitmez.
-- Android 13 ve altında bütün ekran paylaşıldığı için yüzen kameralar izleyenlerde de görünür; küçültülebilir.
+- Bütün ekran paylaşılırsa yüzen kameralar da görüntüye girer. İzleyen yatay tam ekrandayken kendi kameraları bunların üstüne yerleşir; dikey ekranda küçük hâlleri görünebilir. Android 14 ve üstünde "tek uygulama" seçilirse hiç gitmezler.
 - Paylaşan telefon görüntüyü her izleyiciye ayrı gönderir. İki üç kişide rahat, altı kişide güçlü Wi-Fi ister.
 
 - Telefondaki videolarda altyazı henüz gösterilmez. Biçim desteği telefona bağlıdır (MP4, MKV, WebM çoğunlukla çalışır).
 
 ### Davet linki
 
-`docs/index.html` davet sayfasıdır. Bir kez açılması gerekir: **Settings > Pages > Branch: `main`, klasör: `/docs` > Save**. Sayfa yayına girince uygulama bunu kendisi fark eder ve davet mesajına linki koyar; o zamana kadar yalnız kod gönderir. Kod linkte `#` işaretinden sonra durduğu için sunucuya gitmez.
+`docs/index.html` davet sayfasıdır; GitHub Pages'ta (`main`, `/docs`) yayınlanır. Aynı dosya başka bir siteye de konabilir, kodu hem `?oda=` hem `#` ile okur.
+
+Uygulama linkin başını `docs/davet.txt` dosyasından okur. Sayfa taşınınca yalnız o satırı değiştirmek yeter, uygulamayı güncellemek gerekmez. `#` ile biten adreste kod sunucuya gitmez; `?oda=` ile biten adreste sitenin kayıtlarına düşebilir.
 
 ## Nasıl çalışır
 

@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -79,19 +81,51 @@ class GorunumTesti {
     @Test @Config(qualifiers = YATAY) fun filmYataySohbet() = cek("10-film-yatay-sohbet") { OdaEkrani(filmli, e, ilkSohbet = true) }
     @Test fun paylasan() = cek("11-paylasan") { OdaEkrani(oda.copy(paylasiyorum = true, kisiler = listOf(songul, emre), mesajlar = m), e, false) }
     @Test fun paylasimBilgisi() = cek("12-paylasim-bilgisi") { Box(Modifier.background(Renk.Yuzey).padding(top = 30.dp)) { PaylasimBilgisi(false, {}, {}, {}) } }
-    @Test fun yuzen() = cek("13-yuzen") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda.copy(kisiler = listOf(songul, emre)), { _, _ -> }, {}, {}, {}) } }
-    @Test fun yuzenYalniz() = cek("17-yuzen-yalniz") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda, { _, _ -> }, {}, {}, {}) } }
-    @Test @Config(qualifiers = YATAY) fun yuzenYatay() = cek("19-yuzen-yatay") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda.copy(kisiler = listOf(songul)), { _, _ -> }, {}, {}, {}) } }
-    @Test @Config(qualifiers = YATAY) fun yuzenYatayAlti() = cek("20-yuzen-yatay-alti") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda.copy(kisiler = List(5) { songul.copy(id = "$it") }), { _, _ -> }, {}, {}, {}) } }
     private val videolu = oda.copy(paylasiyorum = true, video = VideoDurumu("Tatil 2026", 754_000, 5_912_000, true), kisiler = listOf(songul), mesajlar = m)
     @Test fun video() = cek("21-video") { OdaEkrani(videolu, e, ilkTepki = true) }
     @Test @Config(qualifiers = YATAY) fun videoYatay() = cek("22-video-yatay") { OdaEkrani(videolu, e, ilkTepki = true) }
     @Test @Config(qualifiers = "w320dp-h568dp-320dpi") fun videoKucuk() = cek("23-video-kucuk") { OdaEkrani(videolu, e) }
     @Test fun davetli() = cek("24-davetli") { Box(Modifier.fillMaxSize().background(Renk.Yuzey).padding(top = 40.dp)) { KodGirisi(false, "K7M2Q9XZ") {} } }
     @Test fun yagmur() = cek("25-tepkiler") { OdaEkrani(filmli, e, tepkiler = kotlinx.coroutines.flow.flow { TepkiTuru.entries.forEach { emit(Tepki(it.kod, "a", "Songül", it)) } }) }
-    @Test fun yuzenTepki() = cek("26-yuzen-tepki") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda.copy(kisiler = listOf(songul)), { _, _ -> }, {}, {}, {}, tepkiler = kotlinx.coroutines.flow.flowOf(Tepki("1", "a", "Songül", TepkiTuru.Gulme)), ilkTepki = true) } }
-    @Test fun yuzenSohbet() = cek("14-yuzen-sohbet") { Column(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp), horizontalAlignment = Alignment.End) { YuzenIcerik(filmli, { _, _ -> }, {}, {}, {}, sohbet = true) } }
-    @Test @Config(qualifiers = YATAY) fun yuzenYazarken() = cek("18-yuzen-yatay-yazarken") { Column(Modifier.fillMaxSize().background(Color(0xFF22384A)), horizontalAlignment = Alignment.End) { YuzenIcerik(filmli, { _, _ -> }, {}, {}, {}, sohbet = true, ilkOdak = true) } }
     @Test fun alti() = cek("15-alti-kisi") { OdaEkrani(filmli.copy(kisiler = filmli.kisiler + listOf(songul.copy(id = "c", ad = "Zeynep"), Kisi("d", "Ali"), songul.copy(id = "f", ad = "Deniz"))), e) }
     @Test @Config(qualifiers = YATAY) fun yatayYalniz() = cek("16-oda-yalniz-yatay") { OdaEkrani(oda, e) }
+
+    /** Yüzen pencerelerin gerçekteki gibi yerleşimi. */
+    @Composable private fun yuzenSahne(d: OdaDurumu, ayar: Boolean = false, tepki: Boolean = false, sohbet: Boolean = false) = Box(Modifier.fillMaxSize().background(Color(0xFF22384A))) {
+        Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { YuzenKameralar(d, false, {}, { _, _ -> }, {}, {}, kotlinx.coroutines.flow.flowOf(Tepki("1", "a", "Songül", TepkiTuru.Gulme)), ayar) }
+        if (!sohbet) Box(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 72.dp)) { YuzenDugmeler(d, {}, { _, _ -> }, {}, {}, tepki) }
+        else Box(Modifier.align(Alignment.TopEnd).padding(end = 124.dp)) { YuzenSohbet(d, {}, { _, _ -> }, {}, {}, {}, true) }
+    }
+    private val ikili = oda.copy(paylasiyorum = true, kisiler = listOf(songul), mesajlar = m)
+    @Test fun yuzen() = cek("13-yuzen") { yuzenSahne(ikili.copy(kisiler = listOf(songul, emre)), ayar = true) }
+    @Test @Config(qualifiers = YATAY) fun yuzenYatay() = cek("19-yuzen-yatay") { yuzenSahne(ikili) }
+    @Test @Config(qualifiers = YATAY) fun yuzenYatayAyar() = cek("27-yuzen-yatay-ayar") { yuzenSahne(ikili, ayar = true, tepki = true) }
+    @Test @Config(qualifiers = YATAY) fun yuzenYatayAlti() = cek("20-yuzen-yatay-alti") { yuzenSahne(ikili.copy(kisiler = List(5) { songul.copy(id = "$it") })) }
+    @Test @Config(qualifiers = YATAY) fun yuzenYazarken() = cek("18-yuzen-yatay-yazarken") { yuzenSahne(ikili, sohbet = true) }
+
+    /** İzleyenin kareleri, paylaşılan görüntüdeki yüzen kareleri (kırmızı) tamamen örtmeli. */
+    @Test @Config(qualifiers = YATAY) fun izleyenOrter() {
+        val yuz = Yer(0.862f, 0.04f, 0.122f, 0.418f); val dug = Yer(0.93f, 0.55f, 0.052f, 0.25f)
+        kural.mainClock.autoAdvance = false
+        kural.setContent {
+            Tema {
+                CompositionLocalProvider(LocalGoruntu provides { _, _, doldur, oran ->
+                    androidx.compose.runtime.LaunchedEffect(Unit) { if (!doldur) oran(2340f / 1080) }
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawRect(if (doldur) Color(0xFF3C4A6B) else Color(0xFF1E5A3A))
+                        if (!doldur) {
+                            drawRoundRect(Color.Red, Offset(size.width * yuz.x, size.height * yuz.y), androidx.compose.ui.geometry.Size(size.width * yuz.en, size.height * yuz.boy), androidx.compose.ui.geometry.CornerRadius(40f))
+                            for (i in 0..1) drawCircle(Color.Red, size.width * dug.en / 2, Offset(size.width * (dug.x + dug.en / 2), size.height * (if (i == 0) dug.y else dug.y + dug.boy) + (if (i == 0) 1 else -1) * size.width * dug.en / 2))
+                        }
+                    }
+                }) { OdaEkrani(filmli.copy(kisiler = listOf(songul.copy(paylasiyor = true, filmSeviyesi = 0.5f, yuzYeri = yuz, dugmeYeri = dug))), e) }
+            }
+        }
+        kural.mainClock.advanceTimeBy(7000)
+        val r = kural.onRoot().captureToImage(); val px = r.toPixelMap(); var kirmizi = 0
+        for (y in 0 until r.height) for (x in 0 until r.width) px[x, y].let { if (it.red > 0.9f && it.green < 0.1f && it.blue < 0.1f) kirmizi++ }
+        kural.onRoot().captureRoboImage("build/goruntu/28-ortme.png", RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5)))
+        // Kareler arası ince boşluk ve daire kenarı dışında bir şey sızmamalı.
+        org.junit.Assert.assertTrue("görünen yüzen kare: $kirmizi", kirmizi < r.width * r.height * 0.002)
+    }
 }

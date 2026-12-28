@@ -142,16 +142,21 @@ class AnaEkran : ComponentActivity(), Eylemler {
             Suren.oda.value = oda
             OdaHizmeti.basla(this@AnaEkran)
             bekliyor = false; davetKodu = null
-            withContext(Dispatchers.IO) { sayfayiYokla() }
+            withContext(Dispatchers.IO) { davetAdresiniOku() }
         }
     }
 
-    /** Davet sayfası yayında mı? Değilse mesaja çalışmayan link koymak yerine yalnız kod yazılır. */
-    private fun sayfayiYokla() {
-        if (kayit.getBoolean("sayfa", false)) return
+    /**
+     * Davet linkinin başını yayındaki küçük dosyadan okur; sayfa başka siteye taşınırsa uygulama güncellenmeden yeni adres kullanılır.
+     * Hiç okunamadıysa mesaja link konmaz, yalnız kod gider.
+     */
+    private fun davetAdresiniOku() {
         runCatching {
-            (URL(SAYFA).openConnection() as HttpURLConnection).run { requestMethod = "HEAD"; connectTimeout = 8000; readTimeout = 8000; val var_ = responseCode == 200; disconnect(); var_ }
-        }.onSuccess { if (it) kayit.edit { putBoolean("sayfa", true) } }
+            (URL(DAVET_AYARI).openConnection() as HttpURLConnection).run {
+                connectTimeout = 8000; readTimeout = 8000
+                try { if (responseCode == 200) inputStream.bufferedReader().use { it.readLine() }?.trim() else null } finally { disconnect() }
+            }
+        }.getOrNull()?.takeIf { it.startsWith("https://") && it.length < 200 }?.let { kayit.edit { putString("davet", it) } }
     }
 
     // --- Eylemler
@@ -168,7 +173,8 @@ class AnaEkran : ComponentActivity(), Eylemler {
     override fun filmSesi(seviye: Float) { Suren.oda.value?.filmSesi(seviye) }
     override fun davet() {
         val kod = Kod.goster(Suren.oda.value?.durum?.value?.kod ?: return)
-        val metin = if (kayit.getBoolean("sayfa", false)) "Blanket'te film odama gel:\n$SAYFA#$kod\n\nDavet kodu: $kod"
+        val adres = kayit.getString("davet", null)
+        val metin = if (adres != null) "Blanket'te film odama gel:\n$adres$kod\n\nDavet kodu: $kod"
         else "Blanket'te film odama gel.\nDavet kodu: $kod\n\nUygulama: https://github.com/theparody/blanket/releases/latest"
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, metin), "Davet gönder"))
     }
@@ -185,7 +191,7 @@ class AnaEkran : ComponentActivity(), Eylemler {
     override fun konusuncaKis(ac: Boolean) { Suren.oda.value?.konusuncaKis(ac) }
     override fun tepki(t: TepkiTuru) { Suren.oda.value?.tepki(t) }
 
-    private companion object { const val SAYFA = "https://theparody.github.io/blanket/" }
+    private companion object { const val DAVET_AYARI = "https://theparody.github.io/blanket/davet.txt" }
 
     private fun ayarlaraGotur(neden: String) {
         Toast.makeText(this, "$neden. Uygulama ayarlarından aç, sonra odaya yeniden gir.", Toast.LENGTH_LONG).show()

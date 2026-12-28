@@ -116,7 +116,7 @@ class BulusmaTesti {
             c.takeScreenshot(File(File(baglam.getExternalFilesDir(null), "kayit"), "yaz-$ad.png"))
         }
         yaz(); c.findObject(By.desc("Klavyeyi kapat")).click(); bekle("$ad: ok düğmesi klavyeyi kapattı", 15) { !klavye(c) }
-        yaz(); c.click(c.displayWidth - 12, c.displayHeight / 5); bekle("$ad: dışarı dokununca kapandı", 15) { !klavye(c) }
+        yaz(); c.click(12, c.displayHeight / 3); bekle("$ad: dışarı dokununca kapandı", 15) { !klavye(c) }
         yaz(); val once = b.d().mesajlar.size
         c.findObject(By.clazz("android.widget.EditText")).text = "selam $ad"; Thread.sleep(500); c.findObject(By.desc("Gönder")).click()
         bekle("$ad: gönderince kapandı", 15) { !klavye(c) }; bekle("$ad: mesaj gitti") { b.d().mesajlar.size == once + 1 && a.d().mesajlar.last().metin == "selam $ad" }
@@ -165,7 +165,12 @@ class BulusmaTesti {
         cihaz.findObject(By.desc("Film sesi")).click(); bekle("çubuğa dokununca ortaya geldi") { a.d().filmSeviyesi in 0.4f..0.6f }
 
         cihaz.pressHome()
-        assertNotNull("yüzen kameralar ana ekranda", cihaz.wait(Until.findObject(By.desc("Küçült")), 15_000)); assertNotNull("kendi kameram da yüzen pencerede", cihaz.wait(Until.findObject(By.text("Sen")), 5_000)); cek("6-yuzen")
+        assertNotNull("yüzen kameralar ana ekranda", cihaz.wait(Until.findObject(By.desc("Tepki gönder")), 15_000)); assertNotNull("kendi kameram da yüzen pencerede", cihaz.wait(Until.findObject(By.text("Sen")), 5_000)); cek("6-yuzen")
+        // Karşıya bildirilen yer, kameraların ekrandaki gerçek yeri olmalı.
+        val sen = cihaz.findObject(By.text("Sen")).visibleBounds
+        bekle("yüzen yer karşıya gitti") { b.d().paylasan?.let { p -> p.dugmeYeri != null && p.yuzYeri?.let { y -> sen.centerX() / ew.toFloat() in y.x..(y.x + y.en) && sen.centerY() / eh.toFloat() in y.y..(y.y + y.boy) } == true } == true }
+        cihaz.findObject(By.text("Sen")).click(); cihaz.wait(Until.findObject(By.desc("Küçült")), 5_000)!!; cek("6b-yuzen-ayar"); cihaz.findObject(By.desc("Küçült")).click()
+        cihaz.wait(Until.findObject(By.desc("Kameraları göster")), 5_000)!!.click(); assertNotNull(cihaz.wait(Until.findObject(By.desc("Sohbet")), 5_000))
         cihaz.findObject(By.desc("Sohbet")).click()
         assertNotNull(cihaz.wait(Until.findObject(By.text("Hazır mısın?")), 10_000)); cek("7-yuzen-sohbet")
         yazVeKapat(cihaz, a, b, "dikey")
@@ -174,6 +179,8 @@ class BulusmaTesti {
         // Yatay film: paylaşım sürerken ekran dönünce görüntü de döner.
         baglam.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2500)
         cihaz.setOrientationLeft(); bekle("ekran döndü", 40) { boy.get().first > boy.get().second }; cek("8-yuzen-yatay")
+        if (Build.VERSION.SDK_INT < 31) { val s2 = cihaz.wait(Until.findObject(By.text("Sen")), 10_000).visibleBounds
+            bekle("dönünce yer güncellendi") { b.d().paylasan?.yuzYeri?.let { y -> s2.centerX() / cihaz.displayWidth.toFloat() in y.x..(y.x + y.en) && s2.centerY() / cihaz.displayHeight.toFloat() in y.y..(y.y + y.boy) } == true } }
         // Android 12 ve sonrasında Ayarlar yüzen pencereleri gizler; yatay yazma eski sürümde denenir.
         if (Build.VERSION.SDK_INT < 31) {
             cihaz.wait(Until.findObject(By.desc("Sohbet")), 10_000).click()

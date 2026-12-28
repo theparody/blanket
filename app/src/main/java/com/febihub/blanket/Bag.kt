@@ -23,6 +23,7 @@ internal class Bag(private val oda: Oda, val id: String, val ad: String) {
     val arayan = oda.ben < id
     var bagli = false; private set
     var mikrofon = true; var kamera = false; var paylasiyor = false; var filmSeviyesi: Float? = null; var konusuyor = false
+    var yuzYeri: Yer? = null; var dugmeYeri: Yer? = null
     var sonGorulme = System.nanoTime(); var sonArama = System.nanoTime()
     private val dogum = System.nanoTime()
 
@@ -37,7 +38,7 @@ internal class Bag(private val oda: Oda, val id: String, val ad: String) {
     fun gecen(an: Long) = (System.nanoTime() - an) / 1_000_000_000L
 
     fun kisi() = Kisi(
-        id, ad, bagli, !bagli && gecen(dogum) > 30, mikrofon, kamera, paylasiyor, filmSeviyesi,
+        id, ad, bagli, !bagli && gecen(dogum) > 30, mikrofon, kamera, paylasiyor, filmSeviyesi, yuzYeri, dugmeYeri,
         yollar.getOrNull(1)?.receiver?.track() as? VideoTrack, yollar.getOrNull(2)?.receiver?.track() as? VideoTrack,
     )
 

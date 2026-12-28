@@ -44,7 +44,7 @@ a:focus-visible{outline:3px solid #FFE3C2;outline-offset:3px}
 </div></main>
 <script>
 (function(){
-  var h='[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}', m=new RegExp('^#('+h+')-?('+h+')$').exec(location.hash.toUpperCase());
+  var h='[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}', m=new RegExp('^('+h+')-?('+h+')$').exec((new URLSearchParams(location.search).get('oda')||location.hash.slice(1)).toUpperCase());
   if(!m) return;
   var $=function(i){return document.getElementById(i)}, kod=m[1]+'-'+m[2];
   $('baslik').textContent='Film odasına davetlisin';
