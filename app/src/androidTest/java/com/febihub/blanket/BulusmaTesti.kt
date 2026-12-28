@@ -1,0 +1,148 @@
+package com.febihub.blanket
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.util.Log
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+import org.webrtc.CapturerObserver
+import org.webrtc.JavaI420Buffer
+import org.webrtc.SurfaceTextureHelper
+import org.webrtc.VideoCapturer
+import org.webrtc.VideoFrame
+import org.webrtc.VideoSink
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+
+/** Gerçek Android'de, gerçek WebRTC ile iki (ve üç) kişinin buluşması. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class BulusmaTesti {
+    @get:Rule val izinler: GrantPermissionRule = GrantPermissionRule.grant(
+        *buildList { add(Manifest.permission.CAMERA); add(Manifest.permission.RECORD_AUDIO); if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS) }.toTypedArray(),
+    )
+    private val arac = InstrumentationRegistry.getInstrumentation()
+    private val baglam: Context = arac.targetContext
+    private val odalar = mutableListOf<Oda>()
+
+    @After fun kapat() { odalar.forEach { it.kapat() }; Suren.oda.value = null; Thread.sleep(1500) }
+
+    /** Aynı süreçteki odaları birbirine bağlayan ortak alan. */
+    private class Alan { val uyeler = CopyOnWriteArrayList<(String) -> Unit>() }
+    private class BellekPosta(val alan: Alan) : Posta {
+        private var ben: ((String) -> Unit)? = null
+        override fun ac(alici: (String) -> Unit, durum: (Boolean) -> Unit) { ben = alici; alan.uyeler += alici; durum(true) }
+        override fun gonder(metin: String) = alan.uyeler.forEach { it(metin) }
+        override fun kapat() { alan.uyeler.remove(ben) }
+    }
+
+    private class SahteEkran : VideoCapturer {
+        private lateinit var g: CapturerObserver; @Volatile private var surer = false
+        override fun initialize(h: SurfaceTextureHelper?, c: Context?, o: CapturerObserver) { g = o }
+        override fun startCapture(w: Int, h: Int, f: Int) {
+            surer = true; g.onCapturerStarted(true)
+            Thread { while (surer) { val b = JavaI420Buffer.allocate(640, 360); val k = VideoFrame(b, 0, System.nanoTime()); g.onFrameCaptured(k); k.release(); Thread.sleep(66) } }.start()
+        }
+        override fun stopCapture() { surer = false; g.onCapturerStopped() }
+        override fun changeCaptureFormat(w: Int, h: Int, f: Int) {}
+        override fun dispose() {}
+        override fun isScreencast() = false
+    }
+
+    private fun bekle(ne: String, sn: Int = 60, kosul: () -> Boolean) {
+        val son = System.currentTimeMillis() + sn * 1000
+        while (System.currentTimeMillis() < son) { if (kosul()) { Log.i("BLANKET-TEST", "tamam: $ne"); return }; Thread.sleep(200) }
+        odalar.forEach { Log.e("BLANKET-TEST", it.durum.value.toString()) }
+        throw AssertionError("olmadı: $ne")
+    }
+    private fun oda(ad: String, p: Posta, kod: String = "TESTTEST") = Oda(baglam, kod, ad, true, p).also { odalar += it; it.basla() }
+    private fun Oda.d() = durum.value
+    private fun kareSay(iz: org.webrtc.VideoTrack?): AtomicInteger { val n = AtomicInteger(); assertNotNull(iz); iz!!.addSink(VideoSink { n.incrementAndGet() }); return n }
+
+    @Test fun a_ucKisi_sohbet_ekran_ayrilma() {
+        val alan = Alan()
+        val a = oda("Ferhat", BellekPosta(alan)); val b = oda("Songül", BellekPosta(alan)); val c = oda("Emre", BellekPosta(alan))
+        bekle("üçü de bağlı") { odalar.all { o -> o.d().kisiler.size == 2 && o.d().kisiler.all { it.bagli } } }
+        a.mesaj("Film başlıyor")
+        bekle("mesaj ikisine de ulaştı") { listOf(b, c).all { it.d().mesajlar.any { m -> m.metin == "Film başlıyor" && m.ad == "Ferhat" && !m.benden } } }
+        b.mikrofon(false); bekle("mikrofon durumu") { a.d().kisiler.any { it.ad == "Songül" && !it.mikrofon } }
+
+        a.isle { a.yakala(SahteEkran()) }
+        bekle("paylaşan görünüyor") { b.d().paylasan?.ad == "Ferhat" && c.d().paylasan?.ad == "Ferhat" }
+        val kb = kareSay(b.d().paylasan!!.ekranIzi); val kc = kareSay(c.d().paylasan!!.ekranIzi)
+        bekle("film kareleri iki izleyiciye de geliyor") { kb.get() > 20 && kc.get() > 20 }
+        a.ekraniBirak(); bekle("paylaşım bitti") { b.d().paylasan == null }
+        a.isle { a.yakala(SahteEkran()) }; bekle("yeniden paylaşım") { b.d().paylasan != null }
+        val once = kb.get(); bekle("kareler yeniden akıyor") { kb.get() > once + 10 }
+
+        c.kapat(); odalar -= c
+        bekle("ayrılan düştü") { a.d().kisiler.size == 1 && b.d().kisiler.size == 1 }
+        val c2 = oda("Emre", BellekPosta(alan)); bekle("geri geldi") { c2.d().kisiler.count { it.bagli } == 2 }
+        assertEquals("Ferhat", c2.d().paylasan?.ad)
+        val k2 = kareSay(c2.d().paylasan!!.ekranIzi); bekle("sonradan gelen de filmi görüyor") { k2.get() > 5 }
+    }
+
+    /** Yayınlanan uygulamanın yolu: gerçek ekranlar, gerçek ortak sunucular, gerçek ekran yakalama. */
+    @Test fun b_uygulamadanUcaUca() {
+        val cihaz = UiDevice.getInstance(arac); val klasor = File(baglam.getExternalFilesDir(null), "kayit").apply { mkdirs() }
+        fun cek(ad: String) { Thread.sleep(700); cihaz.takeScreenshot(File(klasor, "$ad.png")) }
+        cihaz.executeShellCommand("appops set ${baglam.packageName} PROJECT_MEDIA allow")
+        cihaz.executeShellCommand("appops set ${baglam.packageName} SYSTEM_ALERT_WINDOW allow")
+        baglam.startActivity(Intent(baglam, AnaEkran::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        assertNotNull(cihaz.wait(Until.findObject(By.text("Oda aç")), 20_000)); cek("1-giris")
+        cihaz.findObject(By.text("Oda aç")).click()
+        bekle("oda açıldı") { Suren.oda.value != null }
+        val a = Suren.oda.value!!; val kod = a.d().kod
+        bekle("ortak sunucuya bağlandı") { a.d().sunucu }; cek("2-yalniz")
+        val b = oda("Songül", MqttPosta(Kilit(kod)), kod)
+        bekle("davet koduyla buluştular", 90) { a.d().kisiler.any { it.bagli } && b.d().kisiler.any { it.bagli } }
+        bekle("kamera açık") { b.d().kisiler.first().kamera }
+        val kam = kareSay(b.d().kisiler.first().kameraIzi); bekle("kamera görüntüsü geliyor") { kam.get() > 5 }
+        b.mesaj("Hazır mısın?"); bekle("mesaj geldi") { a.d().mesajlar.size == 1 }; cek("3-iki-kisi")
+
+        cihaz.findObject(By.desc("Ekranını paylaş")).click()
+        assertNotNull(cihaz.wait(Until.findObject(By.text("Devam et")), 10_000)); cek("4-paylasim-bilgisi")
+        cihaz.findObject(By.text("Devam et")).click()
+        bekle("ekran paylaşımı başladı") { a.d().paylasiyorum && b.d().paylasan != null }
+        assertTrue("film sesi yakalanıyor", a.d().filmSesiVar)
+        val ek = kareSay(b.d().paylasan!!.ekranIzi)
+        val aydinlik = AtomicInteger(); val boy = java.util.concurrent.atomic.AtomicReference(0 to 0)
+        b.d().paylasan!!.ekranIzi!!.addSink { k -> k.buffer.toI420()?.let { i -> val y = i.dataY; for (j in 0 until y.remaining() step 997) aydinlik.set(maxOf(aydinlik.get(), y.get(j).toInt() and 255)); i.release() }; boy.set(k.rotatedWidth to k.rotatedHeight) }
+        bekle("ekran kareleri geliyor") { ek.get() > 3 }
+        bekle("ekran siyah değil") { aydinlik.get() > 120 }; Log.i("BLANKET-TEST", "ekran boyu ${boy.get()}"); cek("5-paylasan")
+
+        cihaz.pressHome()
+        assertNotNull("yüzen kameralar ana ekranda", cihaz.wait(Until.findObject(By.desc("Küçült")), 15_000)); cek("6-yuzen")
+        cihaz.findObject(By.desc("Sohbet")).click()
+        assertNotNull(cihaz.wait(Until.findObject(By.text("Hazır mısın?")), 10_000)); cek("7-yuzen-sohbet")
+        cihaz.findObject(By.desc("Sohbeti kapat")).click()
+        // Yatay film: paylaşım sürerken ekran dönünce görüntü de döner.
+        cihaz.setOrientationLeft(); bekle("ekran döndü", 40) { boy.get().first > boy.get().second }; cek("8-yuzen-yatay"); cihaz.setOrientationNatural(); cihaz.unfreezeRotation()
+
+        a.ekraniBirak(); bekle("paylaşım bitti") { b.d().paylasan == null }
+        b.isle { b.yakala(SahteEkran()) }; bekle("öbürü paylaşıyor") { a.d().paylasan != null }
+        baglam.startActivity(Intent(baglam, AnaEkran::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        assertNotNull(cihaz.wait(Until.findObject(By.desc("Tam ekran")), 15_000)); cek("9-izleyen")
+        cihaz.findObject(By.desc("Tam ekran")).click(); Thread.sleep(2500); cek("10-izleyen-tam")
+        a.durum.value.let { assertTrue(it.kisiler.single().bagli) }
+        Suren.oda.value = null
+        assertNotNull(cihaz.wait(Until.findObject(By.text("Oda aç")), 15_000))
+        bekle("ayrıldığı görüldü") { b.d().kisiler.isEmpty() }
+    }
+}

@@ -1,0 +1,152 @@
+package com.febihub.blanket
+
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.PixelFormat
+import android.view.Gravity
+import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import kotlinx.coroutines.delay
+
+/** Paylaşan kişi film uygulamasındayken filmin üstünde duran kameralar ve sohbet. */
+class YuzenPencere(private val baglam: Context, private val oda: Oda) : LifecycleOwner, SavedStateRegistryOwner {
+    private val yasam = LifecycleRegistry(this)
+    private val kayit = SavedStateRegistryController.create(this)
+    override val lifecycle: Lifecycle get() = yasam
+    override val savedStateRegistry get() = kayit.savedStateRegistry
+    private val pencereler = baglam.getSystemService(WindowManager::class.java)
+    private var gorunum: ComposeView? = null
+    private val yer = WindowManager.LayoutParams(
+        WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, PASIF, PixelFormat.TRANSLUCENT,
+    ).apply { gravity = Gravity.TOP or Gravity.START; x = 24; y = 160; title = "Blanket" }
+
+    fun ac() {
+        kayit.performRestore(null)
+        yasam.currentState = Lifecycle.State.RESUMED
+        val g = ComposeView(baglam).apply {
+            setViewTreeLifecycleOwner(this@YuzenPencere); setViewTreeSavedStateRegistryOwner(this@YuzenPencere)
+            setContent {
+                val d by oda.durum.collectAsStateWithLifecycle()
+                Tema { CompositionLocalProvider(LocalEgl provides oda.egl.eglBaseContext) { YuzenIcerik(d, ::suru, ::birak, ::odaklan, oda::mesaj) } }
+            }
+        }
+        gorunum = g
+        runCatching { pencereler.addView(g, yer) }.onFailure { gorunum = null }
+    }
+
+    private fun guncelle() { gorunum?.let { runCatching { pencereler.updateViewLayout(it, yer) } } }
+    private fun sinir(): Pair<Int, Int> = baglam.resources.displayMetrics.let { it.widthPixels - (gorunum?.width ?: 0) to it.heightPixels - (gorunum?.height ?: 0) }
+
+    private fun suru(dx: Float, dy: Float) {
+        val (sx, sy) = sinir()
+        yer.x = (yer.x + dx.toInt()).coerceIn(0, sx.coerceAtLeast(0)); yer.y = (yer.y + dy.toInt()).coerceIn(0, sy.coerceAtLeast(0)); guncelle()
+    }
+
+    /** Bırakınca iOS'taki gibi yakın kenara yaslanır. */
+    private fun birak() {
+        val sx = sinir().first.coerceAtLeast(0)
+        ValueAnimator.ofInt(yer.x, if (yer.x < sx / 2) 24 else (sx - 24).coerceAtLeast(0)).apply {
+            duration = 220; interpolator = DecelerateInterpolator(1.6f)
+            addUpdateListener { yer.x = it.animatedValue as Int; guncelle() }; start()
+        }
+    }
+
+    /** Klavye yalnız sohbet açıkken gerekir; öbür zamanlarda dokunuşlar film uygulamasınındır. */
+    private fun odaklan(ac: Boolean) {
+        yer.flags = if (ac) WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL else PASIF
+        if (ac) yer.y = yer.y.coerceAtMost(80)
+        guncelle()
+    }
+
+    fun kapat() {
+        yasam.currentState = Lifecycle.State.DESTROYED
+        gorunum?.let { runCatching { pencereler.removeViewImmediate(it) } }; gorunum = null
+    }
+
+    private companion object { const val PASIF = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL }
+}
+
+@SuppressLint("UnusedBoxWithConstraintsScope")
+@Composable
+fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, odaklan: (Boolean) -> Unit, mesaj: (String) -> Unit, ilkSohbet: Boolean = false) {
+    var sohbet by remember { mutableStateOf(ilkSohbet) }
+    var kucuk by remember { mutableStateOf(false) }
+    var gorulen by remember { mutableIntStateOf(d.mesajlar.count { !it.benden }) }
+    val gelen = d.mesajlar.count { !it.benden }
+    val suruklenir = Modifier.pointerInput(Unit) { detectDragGestures(onDragEnd = birak) { o, m -> o.consume(); suru(m.x, m.y) } }
+    if (sohbet) {
+        LaunchedEffect(gelen) { gorulen = gelen }
+        Sohbet(d.mesajlar, { sohbet = false; odaklan(false) }, Modifier.size(280.dp, 300.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xF21C1F33)), suruklenir, mesaj)
+        return
+    }
+    val rozet = (gelen - gorulen).coerceAtLeast(0)
+    if (kucuk) {
+        Box(suruklenir.padding(4.dp)) { YuvarlakDugme(R.drawable.i_kamera, "Kameraları göster", boy = 48.dp, zemin = Color(0xE61C1F33), rozet = rozet) { kucuk = false } }
+        return
+    }
+    val son = d.mesajlar.lastOrNull { !it.benden }
+    var gorunen by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(son?.no) { if (son != null && gelen > gorulen) { gorunen = son.no; delay(5000); gorunen = null } }
+    val sutun = if (d.kisiler.size > 2) 2 else 1
+    Column(suruklenir.clip(RoundedCornerShape(24.dp)).background(Color(0xD91C1F33)).padding(6.dp), Arrangement.spacedBy(6.dp)) {
+        d.kisiler.chunked(sutun).forEach { sira ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                sira.forEach { k ->
+                    key(k.id) {
+                        Box(Modifier.size(100.dp, if (sutun == 1) 118.dp else 86.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2A2E47)), Alignment.Center) {
+                            if (k.kamera && k.bagli) LocalGoruntu.current(k.kameraIzi, false, true) {} else Harfler(k.ad, boy = 44.dp)
+                            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
+                            Text(k.ad, Modifier.align(Alignment.BottomStart).padding(8.dp, 6.dp), style = Yazi.Etiket, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
+        if (son != null && gorunen == son.no) Text("${son.ad}: ${son.metin}", Modifier.width(100.dp * sutun).padding(4.dp), style = Yazi.Etiket, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.width(if (sutun == 1) 100.dp else 206.dp), Arrangement.SpaceEvenly) {
+            YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", boy = 44.dp, rozet = rozet) { sohbet = true; odaklan(true) }
+            YuvarlakDugme(R.drawable.i_kucult, "Küçült", boy = 44.dp) { kucuk = true }
+        }
+    }
+}

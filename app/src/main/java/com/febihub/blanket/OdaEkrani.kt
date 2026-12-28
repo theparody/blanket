@@ -1,0 +1,311 @@
+package com.febihub.blanket
+
+import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+
+/** Oda ekranının dışarıya yaptırdığı işler. */
+interface Eylemler {
+    fun mikrofon(ac: Boolean) {}
+    fun kamera(ac: Boolean) {}
+    fun cevir() {}
+    fun paylas() {}
+    fun paylasmayiBirak() {}
+    fun yuzenIzni() {}
+    fun mesaj(metin: String) {}
+    fun davet() {}
+    fun kopyala() {}
+    fun tamEkran(ac: Boolean) {}
+    fun ayril() {}
+}
+
+@Composable
+fun OdaEkrani(d: OdaDurumu, e: Eylemler, yuzenIzinVar: Boolean = true, ilkSohbet: Boolean = false) {
+    var sohbet by rememberSaveable { mutableStateOf(ilkSohbet) }
+    var paylasimSor by rememberSaveable { mutableStateOf(false) }
+    var gorulen by rememberSaveable { mutableIntStateOf(0) }
+    val gelen = d.mesajlar.count { !it.benden }
+    if (sohbet) LaunchedEffect(gelen) { gorulen = gelen }
+    val rozet = if (sohbet) 0 else (gelen - gorulen).coerceAtLeast(0)
+    val paylasBas = { if (d.paylasiyorum) e.paylasmayiBirak() else paylasimSor = true }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(Renk.Derin)) {
+        val film = d.paylasan
+        val yatay = maxWidth > maxHeight
+        if (yatay && film != null) {
+            YatayFilm(d, film, e, sohbet, rozet, { sohbet = it }, paylasBas)
+        } else Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            UstCubuk(d, e)
+            Row(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    if (film != null) {
+                        Perde(film, Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(20.dp)), enCok = this@BoxWithConstraints.maxHeight * 0.45f) {
+                            YuvarlakDugme(R.drawable.i_buyut, "Tam ekran", Modifier.align(Alignment.BottomEnd).padding(10.dp), 40.dp, Color(0x99000000)) { e.tamEkran(true) }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    if (d.paylasiyorum) PaylasimKarti(d, e, yuzenIzinVar)
+                    Box(Modifier.weight(1f)) {
+                        Izgara(d, e, Modifier.fillMaxSize().padding(horizontal = 12.dp), yatay)
+                        if (d.kisiler.isEmpty()) DavetKarti(d, e, Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 14.dp))
+                        if (!sohbet) SonMesaj(d, Modifier.align(Alignment.BottomCenter).padding(12.dp)) { sohbet = true }
+                    }
+                    Dugmeler(d, e, rozet, { sohbet = !sohbet }, paylasBas, Modifier.fillMaxWidth().padding(vertical = 12.dp))
+                }
+                if (yatay && sohbet) Sohbet(d.mesajlar, { sohbet = false }, Modifier.width(300.dp).fillMaxHeight().imePadding().padding(end = 12.dp).clip(RoundedCornerShape(24.dp)).background(Renk.Yuzey), yolla = e::mesaj)
+            }
+        }
+        // Dikeyde sohbet alttan açılır; film üstte görünür kalır.
+        AnimatedVisibility(sohbet && !yatay, Modifier.align(Alignment.BottomCenter), slideInVertically { it }, slideOutVertically { it }) {
+            Sohbet(
+                d.mesajlar, { sohbet = false },
+                Modifier.imePadding().fillMaxWidth().height(this@BoxWithConstraints.maxHeight * 0.48f).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Renk.Yuzey).navigationBarsPadding(),
+                yolla = e::mesaj,
+            )
+        }
+    }
+    if (paylasimSor) PaylasimSayfasi(d, yuzenIzinVar, e, { paylasimSor = false }) { paylasimSor = false; e.paylas() }
+}
+
+@Composable
+private fun UstCubuk(d: OdaDurumu, e: Eylemler) = Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) {
+        Text(if (d.kisiler.isEmpty()) "Odan hazır" else "${d.kisiler.size + 1} kişi", style = Yazi.Vurgu)
+        Text(
+            when { !d.sunucu && d.kisiler.none { it.bagli } -> "Bağlanıyor"; d.paylasiyorum -> "Ekranını paylaşıyorsun"; d.paylasan != null -> "${d.paylasan!!.ad} paylaşıyor"; else -> "Uçtan uca şifreli" },
+            style = Yazi.Kucuk, color = Renk.Soluk, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+    Row(
+        Modifier.dokun("Davet gönder", yap = e::davet).clip(CircleShape).background(Renk.Cam).padding(horizontal = 16.dp, vertical = 11.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+    ) { Text(Kod.goster(d.kod), style = Yazi.Kucuk.copy(fontWeight = Yazi.Vurgu.fontWeight), maxLines = 1); Simge(R.drawable.i_paylas, null, 17.dp) }
+}
+
+@Composable
+private fun DavetKarti(d: OdaDurumu, e: Eylemler, modifier: Modifier) = Column(
+    modifier.widthIn(max = 420.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color(0xE61C1F33)).padding(20.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally,
+) {
+    if (d.yalniz && !d.kurucu) Text("Bu odada kimseyi bulamadık. Kodu ve internet bağlantını kontrol et ya da arkadaşının gelmesini bekle.", style = Yazi.Kucuk, color = Renk.Soluk, textAlign = TextAlign.Center)
+    else Text("Kodu gönder, gelsinler", style = Yazi.Kucuk, color = Renk.Soluk)
+    Text(Kod.goster(d.kod), style = Yazi.Dev.copy(fontSize = Yazi.Dev.fontSize * 0.8f, letterSpacing = Yazi.Kucuk.letterSpacing), maxLines = 1)
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+        BuyukDugme("Kopyala", Modifier.weight(1f), dolu = false, simge = R.drawable.i_kopyala, yap = e::kopyala)
+        BuyukDugme("Gönder", Modifier.weight(1f), simge = R.drawable.i_paylas, yap = e::davet)
+    }
+}
+
+@Composable
+private fun PaylasimKarti(d: OdaDurumu, e: Eylemler, yuzenIzinVar: Boolean) = Column(
+    Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 10.dp).clip(RoundedCornerShape(24.dp)).background(Renk.Yuzey).padding(18.dp), Arrangement.spacedBy(12.dp),
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(Renk.Yesil.copy(alpha = 0.2f)), Alignment.Center) { Simge(R.drawable.i_ekran, null, 20.dp, Renk.Yesil) }
+        Column(Modifier.weight(1f)) {
+            Text("Ekranın paylaşılıyor", style = Yazi.Vurgu)
+            Text(if (yuzenIzinVar) "Filmi aç; kameralar ve sohbet filmin üstünde yüzer." else "Filmi aç ve oynat.", style = Yazi.Kucuk, color = Renk.Soluk)
+        }
+    }
+    if (!d.filmSesiVar) Text(if (Build.VERSION.SDK_INT < 29) "Android 10 öncesinde film sesi paylaşılamıyor." else "Film sesi alınamadı. Mikrofon iznini kontrol et.", style = Yazi.Kucuk, color = Renk.Seftali)
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+        if (!yuzenIzinVar) BuyukDugme("Kameraları göster", Modifier.weight(1f), dolu = false, yap = e::yuzenIzni)
+        BuyukDugme("Paylaşmayı bitir", Modifier.weight(1f), dolu = false, renk = Color(0xFFFF8A80), yap = e::paylasmayiBirak)
+    }
+}
+
+// --- kişiler
+
+private class Karo(val id: String, val ad: String, val kamera: Boolean, val mikrofon: Boolean, val iz: org.webrtc.VideoTrack?, val bilgi: String?, val benim: Boolean, val ayna: Boolean)
+
+private fun karolar(d: OdaDurumu) = d.kisiler.map {
+    Karo(it.id, it.ad, it.kamera && it.bagli, it.mikrofon, it.kameraIzi, if (it.bagli) null else if (it.zorlaniyor) "Ağ bağlantıya izin vermiyor" else "Bağlanıyor", false, false)
+} + Karo("ben", "Sen", d.kamera, d.mikrofon, d.kameram, null, true, d.onKamera)
+
+@Composable
+private fun Izgara(d: OdaDurumu, e: Eylemler, modifier: Modifier, yatay: Boolean) = BoxWithConstraints(modifier) {
+    val liste = karolar(d)
+    val basik = yatay || maxHeight < maxWidth * 0.75f
+    val sutun = when { liste.size == 1 -> 1; basik -> if (liste.size <= 4 && maxWidth > maxHeight * 1.2f) liste.size else 3; liste.size == 2 -> 1; else -> 2 }
+    Column(Modifier.fillMaxSize(), Arrangement.spacedBy(10.dp)) {
+        liste.chunked(sutun).forEach { sira ->
+            Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                sira.forEach { k -> androidx.compose.runtime.key(k.id) { KisiKarosu(k, Modifier.weight(1f).fillMaxHeight(), e::cevir) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KisiKarosu(k: Karo, modifier: Modifier, cevir: (() -> Unit)?, kose: Dp = 24.dp) = BoxWithConstraints(modifier.clip(RoundedCornerShape(kose)).background(Renk.Yuzey)) {
+    val kucuk = maxWidth < 130.dp || maxHeight < 100.dp
+    if (k.kamera) LocalGoruntu.current(k.iz, k.ayna, true) {}
+    else Harfler(if (k.benim) "Sen" else k.ad, Modifier.align(Alignment.Center), minOf(maxWidth, maxHeight, 200.dp) * 0.42f)
+    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (kucuk) 34.dp else 56.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
+    Row(Modifier.align(Alignment.BottomStart).padding(if (kucuk) 8.dp else 13.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        if (!k.mikrofon) Simge(R.drawable.i_mik_kapali, "Mikrofonu kapalı", if (kucuk) 13.dp else 16.dp)
+        Text(if (k.bilgi != null && !kucuk) "${k.ad}: ${k.bilgi}" else k.ad, style = if (kucuk) Yazi.Etiket else Yazi.Kucuk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    if (k.benim && k.kamera && !kucuk && cevir != null) YuvarlakDugme(R.drawable.i_cevir, "Kamerayı çevir", Modifier.align(Alignment.TopEnd).padding(10.dp), 40.dp, Color(0x66000000), yap = cevir)
+}
+
+// --- film
+
+/** Filmin kendi oranında, siyah şeritsiz perde. */
+@Composable
+private fun Perde(film: Kisi, modifier: Modifier, enCok: Dp? = null, ustunde: @Composable BoxScope.() -> Unit = {}) {
+    var oran by remember(film.id) { mutableFloatStateOf(16f / 9) }
+    BoxWithConstraints(modifier.background(Color.Black).then(if (enCok != null) Modifier.animateContentSize() else Modifier), Alignment.Center) {
+        val yuk = enCok ?: maxHeight
+        val en = minOf(maxWidth, yuk * oran)
+        Box(Modifier.width(en).aspectRatio(oran)) { LocalGoruntu.current(film.ekranIzi, false, false) { oran = it.coerceIn(0.3f, 4f) } }
+        ustunde()
+    }
+}
+
+@Composable
+private fun YatayFilm(d: OdaDurumu, film: Kisi, e: Eylemler, sohbet: Boolean, rozet: Int, sohbetAc: (Boolean) -> Unit, paylas: () -> Unit) {
+    var kumanda by remember { mutableStateOf(true) }
+    var yuzler by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(kumanda, d.mikrofon, d.kamera, sohbet, yuzler) { if (kumanda) { delay(4500); kumanda = false } }
+    Row(Modifier.fillMaxSize().background(Color.Black)) {
+        Box(Modifier.weight(1f).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null) { kumanda = !kumanda }) {
+            Perde(film, Modifier.fillMaxSize())
+            if (yuzler) Column(
+                Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(10.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp),
+            ) { karolar(d).forEach { k -> androidx.compose.runtime.key(k.id) { KisiKarosu(k, Modifier.size(104.dp, 78.dp), null, 16.dp) } } }
+            if (!sohbet) SonMesaj(d, Modifier.align(Alignment.BottomStart).safeDrawingPadding().padding(12.dp)) { sohbetAc(true) }
+            androidx.compose.animation.AnimatedVisibility(kumanda, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
+                Row(
+                    Modifier.safeDrawingPadding().padding(bottom = 10.dp).clip(CircleShape).background(Color(0xCC1C1F33)).padding(8.dp), Arrangement.spacedBy(8.dp),
+                ) {
+                    val b = 46.dp
+                    MikKam(d, e, b)
+                    YuvarlakDugme(R.drawable.i_pencere, if (yuzler) "Kameraları gizle" else "Kameraları göster", boy = b, zemin = if (yuzler) Color.White else Renk.Cam, renk = if (yuzler) Renk.Gece else Color.White) { yuzler = !yuzler }
+                    YuvarlakDugme(R.drawable.i_kucult, "Tam ekrandan çık", boy = b) { e.tamEkran(false) }
+                    YuvarlakDugme(R.drawable.i_ayril, "Odadan ayrıl", boy = b, zemin = Renk.Kirmizi, yap = e::ayril)
+                }
+            }
+            // Küçük sohbet düğmesi filmde de hep elinin altında.
+            if (!sohbet) YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(14.dp), 44.dp, Color(0x991C1F33), rozet = rozet) { sohbetAc(true) }
+        }
+        AnimatedVisibility(sohbet, enter = expandHorizontally(), exit = shrinkHorizontally()) {
+            Sohbet(d.mesajlar, { sohbetAc(false) }, Modifier.width(300.dp).fillMaxHeight().background(Renk.Yuzey).safeDrawingPadding().imePadding(), yolla = e::mesaj)
+        }
+    }
+}
+
+/** Sohbet kapalıyken gelen mesaj birkaç saniye görünür. */
+@Composable
+private fun SonMesaj(d: OdaDurumu, modifier: Modifier, ac: () -> Unit) {
+    val son = d.mesajlar.lastOrNull { !it.benden }
+    var gorunen by remember { mutableStateOf<String?>(null) }
+    var ilk by remember { mutableStateOf(true) }
+    LaunchedEffect(son?.no) { if (!ilk && son != null) { gorunen = son.no; delay(5000); gorunen = null }; ilk = false }
+    AnimatedVisibility(son != null && gorunen == son.no, modifier, fadeIn() + slideInVertically { it / 2 }, fadeOut()) {
+        if (son != null) MesajBalonu(son, Modifier.dokun("Sohbeti aç", yap = ac), adli = true)
+    }
+}
+
+// --- düğmeler
+
+@Composable
+private fun MikKam(d: OdaDurumu, e: Eylemler, boy: Dp) {
+    fun zemin(ac: Boolean) = if (ac) Renk.Cam else Color.White
+    fun renk(ac: Boolean) = if (ac) Color.White else Renk.Gece
+    YuvarlakDugme(if (d.mikrofon) R.drawable.i_mik else R.drawable.i_mik_kapali, if (d.mikrofon) "Mikrofonu kapat" else "Mikrofonu aç", boy = boy, zemin = zemin(d.mikrofon), renk = renk(d.mikrofon)) { e.mikrofon(!d.mikrofon) }
+    YuvarlakDugme(if (d.kamera) R.drawable.i_kamera else R.drawable.i_kamera_kapali, if (d.kamera) "Kamerayı kapat" else "Kamerayı aç", boy = boy, zemin = zemin(d.kamera), renk = renk(d.kamera)) { e.kamera(!d.kamera) }
+}
+
+@Composable
+private fun Dugmeler(d: OdaDurumu, e: Eylemler, rozet: Int, sohbet: () -> Unit, paylas: () -> Unit, modifier: Modifier) =
+    Row(modifier, Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
+        MikKam(d, e, 54.dp)
+        YuvarlakDugme(
+            if (d.paylasiyorum) R.drawable.i_ekran_kapali else R.drawable.i_ekran, if (d.paylasiyorum) "Paylaşmayı bitir" else "Ekranını paylaş",
+            zemin = if (d.paylasiyorum) Renk.Yesil else Renk.Cam, acik = d.paylasan == null, yap = paylas,
+        )
+        YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", rozet = rozet, yap = sohbet)
+        YuvarlakDugme(R.drawable.i_ayril, "Odadan ayrıl", zemin = Renk.Kirmizi, yap = e::ayril)
+    }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PaylasimSayfasi(d: OdaDurumu, yuzenIzinVar: Boolean, e: Eylemler, kapat: () -> Unit, devam: () -> Unit) = ModalBottomSheet(
+    kapat, sheetState = rememberModalBottomSheetState(true), containerColor = Renk.Yuzey, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+) { PaylasimBilgisi(yuzenIzinVar, e::yuzenIzni, devam) }
+
+@Composable
+fun PaylasimBilgisi(yuzenIzinVar: Boolean, yuzenIzni: () -> Unit, devam: () -> Unit) = Column(
+    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 20.dp).navigationBarsPadding(), Arrangement.spacedBy(18.dp),
+) {
+    Text("Ekranını paylaş", style = Yazi.Baslik)
+    if (Build.VERSION.SDK_INT >= 34) Satir(R.drawable.i_pencere, "Tek uygulama seç", "Yalnız film uygulaması görünür; bildirimlerin ve yüzen kameralar karışmaz.")
+    Satir(R.drawable.i_kulaklik, "Kulaklık tak", "Film sesi mikrofonuna geri dönmez, herkes daha temiz duyar.")
+    Satir(R.drawable.i_kilit, "Korumalı uygulamalar siyah görünür", "Netflix ve benzerleri ekran paylaşımını kendisi engeller.")
+    if (!yuzenIzinVar) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Renk.Cam).padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Text("Filmi izlerken kameraları görmek için izin ver", Modifier.weight(1f), style = Yazi.Kucuk)
+        Text("İzin ver", Modifier.dokun(yap = yuzenIzni).clip(CircleShape).background(Color.White).padding(horizontal = 16.dp, vertical = 11.dp), Renk.Gece, style = Yazi.Kucuk.copy(fontWeight = Yazi.Vurgu.fontWeight))
+    }
+    BuyukDugme("Devam et", Modifier.fillMaxWidth(), yap = devam)
+}
+
+@Composable
+private fun Satir(simge: Int, baslik: String, aciklama: String) = Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Simge(simge, null, 24.dp, Renk.Seftali, Modifier.padding(top = 2.dp))
+    Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Text(baslik, style = Yazi.Vurgu); Text(aciklama, style = Yazi.Kucuk, color = Renk.Soluk) }
+}

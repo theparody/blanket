@@ -1,0 +1,7 @@
+<resources>
+    <color name="gece">#FF11142A</color>
+    <style name="Blanket" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/gece</item>
+        <item name="android:colorAccent">#FFF2A98B</item>
+    </style>
+</resources>
