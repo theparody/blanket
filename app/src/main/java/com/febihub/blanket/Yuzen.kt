@@ -128,14 +128,16 @@ fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, o
     val son = d.mesajlar.lastOrNull { !it.benden }
     var gorunen by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(son?.no) { if (son != null && gelen > gorulen) { gorunen = son.no; delay(5000); gorunen = null } }
-    val sutun = if (d.kisiler.size > 2) 2 else 1
+    // Kendi kameran da burada: odada tek başınayken bile nasıl göründüğünü görürsün.
+    val yuzler = d.kisiler + Kisi("ben", "Sen", bagli = true, mikrofon = d.mikrofon, kamera = d.kamera, kameraIzi = d.kameram)
+    val sutun = if (yuzler.size > 2) 2 else 1
     Column(suruklenir.clip(RoundedCornerShape(24.dp)).background(Color(0xD91C1F33)).padding(6.dp), Arrangement.spacedBy(6.dp)) {
-        d.kisiler.chunked(sutun).forEach { sira ->
+        yuzler.chunked(sutun).forEach { sira ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 sira.forEach { k ->
                     key(k.id) {
                         Box(Modifier.size(100.dp, if (sutun == 1) 118.dp else 86.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2A2E47)), Alignment.Center) {
-                            if (k.kamera && k.bagli) LocalGoruntu.current(k.kameraIzi, false, true) {} else Harfler(k.ad, boy = 44.dp)
+                            if (k.kamera && k.bagli) LocalGoruntu.current(k.kameraIzi, k.id == "ben" && d.onKamera, true) {} else Harfler(k.ad, boy = 44.dp)
                             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
                             Text(k.ad, Modifier.align(Alignment.BottomStart).padding(8.dp, 6.dp), style = Yazi.Etiket, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }

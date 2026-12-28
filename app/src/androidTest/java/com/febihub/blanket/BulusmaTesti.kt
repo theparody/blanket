@@ -129,7 +129,7 @@ class BulusmaTesti {
         bekle("görüntü kırpılmıyor") { boy.get().let { it.second > 0 && kotlin.math.abs(it.first.toFloat() / it.second - ew.toFloat() / eh) < 0.03f } }; cek("5-paylasan")
 
         cihaz.pressHome()
-        assertNotNull("yüzen kameralar ana ekranda", cihaz.wait(Until.findObject(By.desc("Küçült")), 15_000)); cek("6-yuzen")
+        assertNotNull("yüzen kameralar ana ekranda", cihaz.wait(Until.findObject(By.desc("Küçült")), 15_000)); assertNotNull("kendi kameram da yüzen pencerede", cihaz.wait(Until.findObject(By.text("Sen")), 5_000)); cek("6-yuzen")
         cihaz.findObject(By.desc("Sohbet")).click()
         assertNotNull(cihaz.wait(Until.findObject(By.text("Hazır mısın?")), 10_000)); cek("7-yuzen-sohbet")
         cihaz.findObject(By.desc("Sohbeti kapat")).click()
