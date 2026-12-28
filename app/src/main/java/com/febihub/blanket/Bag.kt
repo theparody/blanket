@@ -31,6 +31,7 @@ internal class Bag(private val oda: Oda, val id: String, val ad: String) {
     private var kanal: DataChannel? = null
     private var yollar = emptyList<RtpTransceiver>()
     private var karsiHazir = false
+    private val sonAyar = HashMap<Int, List<Any>>()
     private val bekleyen = HashMap<Int, MutableList<IceCandidate>>()
 
     fun gecen(an: Long) = (System.nanoTime() - an) / 1_000_000_000L
@@ -129,23 +130,29 @@ internal class Bag(private val oda: Oda, val id: String, val ad: String) {
         kanal?.takeIf { it.state() == DataChannel.State.OPEN }?.send(DataChannel.Buffer(ByteBuffer.wrap(metin.toByteArray()), false))
     }
 
-    /** Film varken bant genişliği filmin; kameralar küçük göründüğü için az yer kaplar. */
-    fun ayarla(kisiSayisi: Int, paylasim: Boolean) {
+    /**
+     * Film varken bant genişliği filmin; kameralar küçük göründüğü için az yer kaplar.
+     * Film her izleyici için ayrı kodlanır: üç izleyiciden sonra ve telefon ısınınca biraz küçülür ki takılmasın.
+     */
+    fun ayarla(kisiSayisi: Int, paylasim: Boolean, sicak: Boolean) {
         if (yollar.size < 3) return
         val n = kisiSayisi.coerceAtLeast(1); val ben = oda.durum.value.paylasiyorum
         fun uygula(i: Int, ac: Boolean, enCok: Int, bol: Double, kare: Int) {
+            val yeni = listOf(ac, enCok, bol, kare)
+            if (sonAyar[i] == yeni) return // aynı ayarı yeniden yazmak kodlayıcıyı boşuna yorar
+            sonAyar[i] = yeni
             val g = yollar[i].sender; val p = g.parameters
             val e = p.encodings.firstOrNull() ?: return
             e.active = ac; e.maxBitrateBps = enCok; e.scaleResolutionDownBy = bol; e.maxFramerate = kare
             p.degradationPreference = RtpParameters.DegradationPreference.BALANCED
             g.parameters = p
         }
-        uygula(1, true, if (paylasim) 220_000 else (1_800_000 / n).coerceIn(350_000, 900_000), if (paylasim) 2.0 else 1.0, if (paylasim) 15 else 24)
-        uygula(2, ben, (7_000_000 / n).coerceIn(1_300_000, 3_500_000), 1.0, 30)
+        uygula(1, true, if (paylasim) 220_000 else (1_800_000 / n).coerceIn(350_000, 900_000), 1.0, if (paylasim) 15 else 24)
+        uygula(2, ben, (7_000_000 / n).coerceIn(1_300_000, 3_500_000), if (sicak) 1.5 else if (n >= 3) 1.25 else 1.0, if (sicak) 24 else 30)
     }
 
     fun kapat() {
-        bagli = false; karsiHazir = false; yollar = emptyList()
+        bagli = false; karsiHazir = false; yollar = emptyList(); sonAyar.clear()
         if (pc != null) oda.yayimla() // arayüz görüntüyü bırakmadan iz yok edilmesin
         kanal?.let { it.unregisterObserver(); it.dispose() }; kanal = null
         pc?.dispose(); pc = null

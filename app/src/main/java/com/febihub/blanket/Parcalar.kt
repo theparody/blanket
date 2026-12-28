@@ -216,6 +216,8 @@ private fun VideoGoruntu(iz: VideoTrack?, ayna: Boolean, doldur: Boolean, oran: 
 class VideoYuzey(c: Context, egl: EglBase.Context) : TextureView(c), TextureView.SurfaceTextureListener, VideoSink {
     private val cizici = EglRenderer("yuzey").apply { init(egl, EglBase.CONFIG_PLAIN, GlRectDrawer()) }
     private var iz: VideoTrack? = null
+    private var takili = false
+    private var gorunur = false
     private var birakildi = false
     private var sonOran = 0f
     var doldur = true
@@ -229,11 +231,15 @@ class VideoYuzey(c: Context, egl: EglBase.Context) : TextureView(c), TextureView
     fun bagla(yeni: VideoTrack?) {
         if (yeni === iz || birakildi) return
         coz(); cizici.clearImage(); iz = yeni; sonOran = 0f
-        runCatching { yeni?.addSink(this) }
+        if (gorunur) tak()
     }
-    private fun coz() { runCatching { iz?.removeSink(this) }; iz = null } // iz çoktan kapanmış olabilir
+    private fun tak() { val i = iz; if (!takili && !birakildi && i != null) takili = runCatching { i.addSink(this) }.isSuccess }
+    private fun coz() { if (takili) runCatching { iz?.removeSink(this) }; takili = false } // iz çoktan kapanmış olabilir
 
-    fun birak() { if (!birakildi) { coz(); birakildi = true; cizici.release() } }
+    /** Pencere arkada kalınca (paylaşan filme geçince) görünmeyen görüntü boşuna çizilmez. */
+    override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); gorunur = v == VISIBLE; if (gorunur) tak() else coz() }
+
+    fun birak() { if (!birakildi) { coz(); iz = null; birakildi = true; cizici.release() } }
 
     override fun onFrame(kare: VideoFrame) {
         cizici.onFrame(kare)
