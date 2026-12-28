@@ -97,6 +97,13 @@ class BulusmaTesti {
         val k2 = kareSay(c2.d().paylasan!!.ekranIzi); bekle("sonradan gelen de filmi görüyor") { k2.get() > 5 }
     }
 
+    /** Sürecin işlemci kullanımını günlüğe yazar; sürümler arası karşılaştırma içindir. */
+    private fun olc(ne: String) {
+        Thread.sleep(4000)
+        val sonuc = List(3) { val c0 = android.os.Process.getElapsedCpuTime(); val t0 = System.nanoTime(); Thread.sleep(8000); (android.os.Process.getElapsedCpuTime() - c0) * 100_000_000L / (System.nanoTime() - t0) }
+        File(File(baglam.getExternalFilesDir(null), "kayit"), "olcum.txt").appendText("$ne: %$sonuc\n"); Log.i("BLANKET-TEST", "ölçüm $ne: $sonuc")
+    }
+
     private fun klavye(c: UiDevice) = c.executeShellCommand("dumpsys input_method").contains("mInputShown=true")
 
     /** Klavye üç yoldan da kapanmalı: ok düğmesi, dışarı dokunma, mesaj gönderme. Yazma alanı hep klavyenin üstünde kalmalı. */
@@ -160,6 +167,7 @@ class BulusmaTesti {
         assertNotNull(cihaz.wait(Until.findObject(By.text("Hazır mısın?")), 10_000)); cek("7-yuzen-sohbet")
         yazVeKapat(cihaz, a, b, "dikey")
         cihaz.findObject(By.desc("Sohbeti kapat")).click()
+        olc("paylaşan film uygulamasında")
         // Yatay film: paylaşım sürerken ekran dönünce görüntü de döner.
         baglam.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2500)
         cihaz.setOrientationLeft(); bekle("ekran döndü", 40) { boy.get().first > boy.get().second }; cek("8-yuzen-yatay")
