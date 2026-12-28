@@ -31,6 +31,8 @@ class CekirdekTesti {
         assertEquals("ABCD-EFGH", Kod.goster("ABCDEFGH"))
         assertEquals("K7M2Q9XZ", Kod.bul("Blanket'te film odama gel.\nDavet kodu: K7M2-Q9XZ\n\nUygulama: https://github.com/theparody/blanket/releases/latest"))
         assertEquals("K7M2Q9XZ", Kod.bul(" k7m2q9xz "))
+        assertEquals("K7M2Q9XZ", Kod.bul("Blanket'te film odama gel:\nhttps://febihub.com.tr/davet/?oda=K7M2-Q9XZ\n\nDavet kodu: K7M2-Q9XZ"))
+        assertEquals("K7M2Q9XZ", Kod.bul("https://theparody.github.io/blanket/#K7M2-Q9XZ"))
         assertNull(Kod.bul("yarın akşam film var"))
     }
 
