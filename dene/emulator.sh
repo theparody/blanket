@@ -12,7 +12,7 @@ for i in $(seq 20); do
   [ $# = 4 ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 3
   if ara 'Uçtan uca' > /dev/null; then YAYIN=0; break; fi
 done
-adb exec-out screencap -p > kayit/yayin-surumu.png; adb logcat -d | grep -E "BLANKET|AndroidRuntime: (FATAL|java|.*at )|E AndroidRuntime" | tail -60
+adb exec-out screencap -p > kayit/yayin-surumu.png; adb logcat -d | grep -E "BLANKET|AndroidRuntime: (FATAL|java|.*at )|E AndroidRuntime|F libc|F DEBUG" | tail -60
 [ $YAYIN = 0 ] && echo "yayın sürümü: tamam" || { echo "OLMADI: yayın sürümü"; adb shell uiautomator dump /sdcard/e.xml; adb shell cat /sdcard/e.xml | grep -oE '(text|content-desc)="[^"]+"' | head -40; adb shell dumpsys window | grep -E "mCurrentFocus"; exit 1; }
 adb uninstall $PK; adb shell settings put global animator_duration_scale 1
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk
