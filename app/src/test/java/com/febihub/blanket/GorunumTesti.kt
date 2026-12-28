@@ -81,6 +81,8 @@ class GorunumTesti {
     @Test fun paylasimBilgisi() = cek("12-paylasim-bilgisi") { Box(Modifier.background(Renk.Yuzey).padding(top = 30.dp)) { PaylasimBilgisi(false, {}, {}) } }
     @Test fun yuzen() = cek("13-yuzen") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda.copy(kisiler = listOf(songul, emre)), { _, _ -> }, {}, {}, {}) } }
     @Test fun yuzenYalniz() = cek("17-yuzen-yalniz") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda, { _, _ -> }, {}, {}, {}) } }
+    @Test @Config(qualifiers = YATAY) fun yuzenYatay() = cek("19-yuzen-yatay") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda.copy(kisiler = listOf(songul)), { _, _ -> }, {}, {}, {}) } }
+    @Test @Config(qualifiers = YATAY) fun yuzenYatayAlti() = cek("20-yuzen-yatay-alti") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda.copy(kisiler = List(5) { songul.copy(id = "$it") }), { _, _ -> }, {}, {}, {}) } }
     @Test fun yuzenSohbet() = cek("14-yuzen-sohbet") { Column(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp), horizontalAlignment = Alignment.End) { YuzenIcerik(filmli, { _, _ -> }, {}, {}, {}, sohbet = true) } }
     @Test @Config(qualifiers = YATAY) fun yuzenYazarken() = cek("18-yuzen-yatay-yazarken") { Column(Modifier.fillMaxSize().background(Color(0xFF22384A)), horizontalAlignment = Alignment.End) { YuzenIcerik(filmli, { _, _ -> }, {}, {}, {}, sohbet = true, ilkOdak = true) } }
     @Test fun alti() = cek("15-alti-kisi") { OdaEkrani(filmli.copy(kisiler = filmli.kisiler + listOf(songul.copy(id = "c", ad = "Zeynep"), Kisi("d", "Ali"), songul.copy(id = "f", ad = "Deniz"))), e) }
