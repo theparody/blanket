@@ -1,4 +1,6 @@
-- **Film sesi ayarı:** paylaşılan film artık karşıya son ses gitmez, yarı seviyede başlar. Paylaşan da izleyenler de kısıp açabilir; seviye odadaki herkes için ortaktır, konuşma sesi değişmez.
-- Yüzen pencere yatay ekranda küçüldü, sohbet düğmesi hep görünür.
+- **Daha az pil, daha az ısınma:** sen film uygulamasındayken arkada kalan oda ekranı artık kameraları boşuna çizmez.
+- Film sırasında kamera, zaten küçük göründüğü boyutta çeker; işlemci küçültmekle uğraşmaz.
+- Ses çubuğunu oynatmak görüntü kodlayıcısını artık meşgul etmez.
+- Üç ve daha çok izleyicide ya da telefon çok ısınınca film biraz küçültülerek gönderilir, takılma azalır.
 
-İzleyenlerin çubuğu görmesi için odadaki herkes bu sürüme geçmeli. Eski sürümün üstüne kurulur. Android 8.0 ve üstü.
+Eski sürümün üstüne kurulur. Android 8.0 ve üstü.

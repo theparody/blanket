@@ -88,6 +88,8 @@ class BulusmaTesti {
         bekle("film kareleri iki izleyiciye de geliyor") { kb.get() > 20 && kc.get() > 20 }
         a.ekraniBirak(); bekle("paylaşım bitti") { b.d().paylasan == null }
         a.isle { a.yakala(SahteEkran()) }; bekle("yeniden paylaşım") { b.d().paylasan != null }
+        b.kamera(true); bekle("film sırasında açılan kamera") { a.d().kisiler.any { it.ad == "Songül" && it.kamera } }
+        val kk = kareSay(a.d().kisiler.first { it.ad == "Songül" }.kameraIzi); bekle("kamera filmle birlikte akıyor") { kk.get() > 5 }
         val once = kb.get(); bekle("kareler yeniden akıyor") { kb.get() > once + 10 }
 
         c.kapat(); odalar -= c

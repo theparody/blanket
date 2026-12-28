@@ -3,6 +3,7 @@ package com.febihub.blanket
 import android.content.Context
 import android.media.projection.MediaProjection
 import android.os.Build
+import android.os.PowerManager
 import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -68,6 +69,9 @@ class Oda(
     private val filmSesi = FilmSesi()
     private val acilis = System.nanoTime()
     @Volatile private var kapandi = false
+    private var sicak = false
+    private var kameraKucuk = false
+    private var isiBirak: () -> Unit = {}
 
     private lateinit var aygit: JavaAudioDeviceModule
     internal lateinit var fabrika: PeerConnectionFactory
@@ -111,6 +115,7 @@ class Oda(
         // Yalnız kare hızı sınırlanır; oran verilseydi film kırpılırdı.
         ekranKaynagi.adaptOutputFormat(VideoSource.AspectRatio.UNDEFINED, null, VideoSource.AspectRatio.UNDEFINED, null, 30)
         akis.update { it.copy(kameram = kameraIzi) }
+        guvenli(::isiyiDinle)
 
         posta.ac({ m -> isle { mektup(m) } }, { acik -> isle { sunucuDegisti(acik) } })
         is_.scheduleWithFixedDelay({ if (!kapandi) guvenli(::nobet) }, 2, 2, TimeUnit.SECONDS)
@@ -177,7 +182,7 @@ class Oda(
 
     internal fun yayimla() = akis.update { it.copy(kisiler = baglar.values.map(Bag::kisi)) }
 
-    internal fun baglandi(b: Bag) { b.konus(durumum()); b.ayarla(baglar.size, paylasimVar()); yayimla() }
+    internal fun baglandi(b: Bag) { b.konus(durumum()); b.ayarla(baglar.size, paylasimVar(), sicak); yayimla() }
 
     internal fun soz(b: Bag, metin: String) {
         val m = JSONObject(metin)
@@ -200,7 +205,20 @@ class Oda(
     private fun durumum() = akis.value.let { JSONObject().put("t", "durum").put("mik", it.mikrofon).put("kam", it.kamera).put("ekran", it.paylasiyorum).apply { if (it.paylasiyorum && it.filmSesiVar) put("film", it.filmSeviyesi.toDouble()) }.toString() }
     private fun duyur() = durumum().let { d -> baglar.values.forEach { it.konus(d) } }
     private fun paylasimVar() = akis.value.paylasiyorum || baglar.values.any { it.paylasiyor }
-    private fun hepsiniAyarla() = baglar.values.forEach { it.ayarla(baglar.size, paylasimVar()) }
+    private fun hepsiniAyarla() {
+        val film = paylasimVar()
+        baglar.values.forEach { it.ayarla(baglar.size, film, sicak) }
+        // Film varken kareler küçük: kamera da baştan küçük çeker, işlemci küçültmekle uğraşmaz.
+        if (film != kameraKucuk) { kameraKucuk = film; if (akis.value.kamera) kameraBicimi().let { (w, h, f) -> kameraYakala?.changeCaptureFormat(w, h, f) } }
+    }
+    private fun kameraBicimi() = if (kameraKucuk) Triple(320, 240, 15) else Triple(640, 480, 24)
+
+    private fun isiyiDinle() {
+        if (Build.VERSION.SDK_INT < 29) return
+        val guc = baglam.getSystemService(PowerManager::class.java)
+        val d = PowerManager.OnThermalStatusChangedListener { s -> isle { val y = s >= PowerManager.THERMAL_STATUS_SEVERE; if (y != sicak) { sicak = y; hepsiniAyarla() } } }
+        guc.addThermalStatusListener(is_, d); isiBirak = { guc.removeThermalStatusListener(d) }
+    }
 
     // --- arayüzün çağırdıkları
 
@@ -225,7 +243,7 @@ class Oda(
             kameraYakala = y
         }
         if (ac == akis.value.kamera) return@isle
-        if (ac) kameraYakala?.startCapture(640, 480, 24) else kameraYakala?.stopCapture()
+        if (ac) kameraBicimi().let { (w, h, f) -> kameraYakala?.startCapture(w, h, f) } else kameraYakala?.stopCapture()
         akis.update { it.copy(kamera = ac) }; duyur()
     }
 
@@ -279,6 +297,7 @@ class Oda(
                 if (kapandi) return@execute
                 guvenli { yolla("veda") }
                 kapandi = true
+                guvenli(isiBirak)
                 akis.update { it.copy(kisiler = emptyList(), kameram = null, paylasiyorum = false, kamera = false) }
                 guvenli { ekranBirak() }
                 guvenli { kameraYakala?.let { it.stopCapture(); it.dispose() }; kameraYardimci?.dispose() }
