@@ -1,24 +1,65 @@
 name: APK
-on: { push: { branches: [ilk-surum] } }
-permissions: { contents: read }
-concurrency: { group: olcum, cancel-in-progress: true }
+on:
+  push:
+    branches: [main, ilk-surum]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  TURN_URL: ${{ secrets.TURN_URL }}
+  TURN_USER: ${{ secrets.TURN_USER }}
+  TURN_PASS: ${{ secrets.TURN_PASS }}
+
 jobs:
-  olc:
+  derle:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { api: [29, 34] } }
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-      - run: |
+      - name: Denetle ve derle
+        run: ./gradlew --no-daemon :app:lintRelease :app:testDebugUnitTest :app:assembleRelease
+      - name: APK'yı adlandır ve imzayı denetle
+        run: |
+          S=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts); A="Blanket-$S.apk"; cp app/build/outputs/apk/release/app-release.apk "$A"
+          B=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$B/apksigner" verify --verbose "$A"; ls -l "$A"
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: "Blanket-*.apk" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ekranlar, path: app/build/goruntu, retention-days: 7 }
+      - name: GECICI goruntu
+        if: always()
+        run: |
+          rm -rf /tmp/g; mkdir /tmp/g; cp -r app/build/goruntu /tmp/g/ || true; cd /tmp/g; git init -q -b goruntu-derle; git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm goruntu
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} goruntu-derle
+
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { api: [29, 34] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: KVM
+        run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          al() { ./gradlew --no-daemon -q :app:assembleDebug :app:assembleDebugAndroidTest; cp app/build/outputs/apk/debug/app-debug.apk /tmp/$1.apk; cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk /tmp/$1-test.apk; }
-          al yeni; git checkout -q cfee786 -- app/src/main; al eski
-      - uses: reactivecircus/android-emulator-runner@v2
+      - run: ./gradlew --no-daemon -Pemulator :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease
+      - name: Emülatörde iki kişilik oda
+        uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
@@ -26,4 +67,28 @@ jobs:
           cores: 4
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
-          script: bash dene/olcum.sh
+          script: bash dene/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "android-${{ matrix.api }}", path: kayit, retention-days: 7 }
+      - name: GECICI goruntu
+        if: always()
+        run: |
+          rm -rf /tmp/g; mkdir /tmp/g; cp -r kayit /tmp/g/ || true; cd /tmp/g; git init -q -b goruntu-${{ matrix.api }}; git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm goruntu
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} goruntu-${{ matrix.api }}
+
+  yayin:
+    if: github.ref == 'refs/heads/main'
+    needs: [derle, dene]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - name: Yeni sürümse Releases bölümüne koy
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          S=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          if gh release view "v$S" > /dev/null 2>&1; then echo "v$S zaten yayımda; yeni sürüm için versionName artırılmalı."; exit 0; fi
+          gh release create "v$S" "Blanket-$S.apk" --target "$GITHUB_SHA" --title "Blanket $S" --notes-file SURUM.md
