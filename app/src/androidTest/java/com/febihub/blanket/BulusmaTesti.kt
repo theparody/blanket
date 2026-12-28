@@ -125,7 +125,9 @@ class BulusmaTesti {
         val aydinlik = AtomicInteger(); val boy = java.util.concurrent.atomic.AtomicReference(0 to 0)
         b.d().paylasan!!.ekranIzi!!.addSink { k -> k.buffer.toI420()?.let { i -> val y = i.dataY; for (j in 0 until y.remaining() step 997) aydinlik.set(maxOf(aydinlik.get(), y.get(j).toInt() and 255)); i.release() }; boy.set(k.rotatedWidth to k.rotatedHeight) }
         bekle("ekran kareleri geliyor") { ek.get() > 3 }
-        bekle("ekran siyah değil") { aydinlik.get() > 120 }; Log.i("BLANKET-TEST", "ekran boyu ${boy.get()}"); cek("5-paylasan")
+        bekle("ekran siyah değil") { aydinlik.get() > 120 }; Log.i("BLANKET-TEST", "ekran boyu ${boy.get()}")
+        val (ew, eh) = cihaz.displayWidth to cihaz.displayHeight
+        bekle("görüntü kırpılmıyor") { boy.get().let { it.second > 0 && kotlin.math.abs(it.first.toFloat() / it.second - ew.toFloat() / eh) < 0.03f } }; cek("5-paylasan")
 
         cihaz.pressHome()
         assertNotNull("yüzen kameralar ana ekranda", cihaz.wait(Until.findObject(By.desc("Küçült")), 15_000)); cek("6-yuzen")
@@ -133,6 +135,7 @@ class BulusmaTesti {
         assertNotNull(cihaz.wait(Until.findObject(By.text("Hazır mısın?")), 10_000)); cek("7-yuzen-sohbet")
         cihaz.findObject(By.desc("Sohbeti kapat")).click()
         // Yatay film: paylaşım sürerken ekran dönünce görüntü de döner.
+        baglam.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2500)
         cihaz.setOrientationLeft(); bekle("ekran döndü", 40) { boy.get().first > boy.get().second }; cek("8-yuzen-yatay"); cihaz.setOrientationNatural(); cihaz.unfreezeRotation()
 
         a.ekraniBirak(); bekle("paylaşım bitti") { b.d().paylasan == null }

@@ -3,6 +3,7 @@
 set -u; mkdir -p kayit; PK=com.febihub.blanket
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell wm size 720x1560; adb shell wm density 320; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -G 8M; adb logcat -c
 timeout 900 adb shell am instrument -w $PK.test/androidx.test.runner.AndroidJUnitRunner | tee kayit/sonuc.txt
 adb logcat -d -v time > kayit/log-tam.txt

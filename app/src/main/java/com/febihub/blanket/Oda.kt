@@ -105,7 +105,8 @@ class Oda(
         sesIzi = fabrika.createAudioTrack("ses", sesKaynagi)
         kameraKaynagi = fabrika.createVideoSource(false); kameraIzi = fabrika.createVideoTrack("kamera", kameraKaynagi)
         ekranKaynagi = fabrika.createVideoSource(false); ekranIzi = fabrika.createVideoTrack("ekran", ekranKaynagi)
-        ekranKaynagi.adaptOutputFormat(EkranYakala.UZUN_KENAR, EkranYakala.UZUN_KENAR, 30)
+        // Yalnız kare hızı sınırlanır; oran verilseydi film kırpılırdı.
+        ekranKaynagi.adaptOutputFormat(VideoSource.AspectRatio.UNDEFINED, null, VideoSource.AspectRatio.UNDEFINED, null, 30)
         akis.update { it.copy(kameram = kameraIzi) }
 
         posta.ac({ m -> isle { mektup(m) } }, { acik -> isle { sunucuDegisti(acik) } })

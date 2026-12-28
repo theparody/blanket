@@ -75,7 +75,8 @@ class CekirdekTesti {
         a.ac({}) { if (it) hazir.countDown() }
         b.ac({ if (it == "selam") geldi.countDown() }) { if (it) hazir.countDown() }
         assertTrue(hazir.await(10, TimeUnit.SECONDS)); a.gonder("selam")
-        assertTrue(geldi.await(10, TimeUnit.SECONDS)); a.kapat(); b.kapat(); sunucu.shutdown()
+        assertTrue(geldi.await(10, TimeUnit.SECONDS)); a.kapat(); b.kapat()
+        runCatching { sunucu.shutdown() } // açık WebSocket yüzünden kapanış uzayabilir
     }
 
     @Test fun halkaGecikmeyiSinirlar() {

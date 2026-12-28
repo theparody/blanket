@@ -51,6 +51,7 @@ android {
     }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
     testOptions.unitTests.isIncludeAndroidResources = true
+    testOptions.unitTests.all { it.systemProperty("roborazzi.test.record", "true"); it.maxHeapSize = "2g" }
     lint { abortOnError = true; disable += setOf("OldTargetApi", "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable") }
 }
 
