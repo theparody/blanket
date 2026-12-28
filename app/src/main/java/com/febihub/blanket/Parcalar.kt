@@ -8,15 +8,21 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -27,8 +33,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,8 +47,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -49,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
 import org.webrtc.EglBase
 import org.webrtc.EglRenderer
 import org.webrtc.GlRectDrawer
@@ -57,6 +75,7 @@ import org.webrtc.VideoSink
 import org.webrtc.VideoTrack
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 
 /** Gece ve battaniye renkleri. */
 object Renk {
@@ -144,6 +163,35 @@ private val KISI_RENKLERI = listOf(
     listOf(Color(0xFFF2A98B), Color(0xFFC0567A)), listOf(Color(0xFF7F8CE8), Color(0xFF4B3F92)),
     listOf(Color(0xFF6FC2B4), Color(0xFF2C6B80)), listOf(Color(0xFFE6B45A), Color(0xFFB3603D)), listOf(Color(0xFFC98BDB), Color(0xFF6A4C93)),
 )
+
+/** iOS denetim merkezindeki gibi dolan ses çubuğu. Dokunulan yere gider, sürüklenir. */
+@Composable
+fun FilmSesiCubugu(seviye: Float, modifier: Modifier = Modifier, boy: Dp = 44.dp, degisti: (Float) -> Unit) {
+    var elde by remember { mutableStateOf<Float?>(null) }
+    val v = elde ?: seviye
+    val yap by rememberUpdatedState(degisti)
+    // Bırakınca, yeni seviye karşıdan dönene kadar çubuk eski yerine sıçramasın.
+    LaunchedEffect(elde, seviye) { if (elde != null) { delay(900); elde = null } }
+    BoxWithConstraints(
+        modifier.height(boy).clip(CircleShape).background(Color(0x59FFFFFF).compositeOver(Color(0xCC1C1F33)))
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Film sesi"
+                progressBarRangeInfo = ProgressBarRangeInfo(v, 0f..1f)
+                setProgress { yap(it.coerceIn(0f, 1f)); true }
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    fun git(x: Float) { val y = (x / size.width * 20).roundToInt().coerceIn(0, 20) / 20f; if (y != elde) { elde = y; yap(y) } }
+                    val ilk = awaitFirstDown(); ilk.consume(); git(ilk.position.x)
+                    while (true) { val o = awaitPointerEvent().changes.firstOrNull { it.id == ilk.id } ?: break; if (!o.pressed) { o.consume(); break }; git(o.position.x); o.consume() }
+                }
+            },
+        Alignment.CenterStart,
+    ) {
+        Box(Modifier.width(maxWidth * v).fillMaxHeight().background(Color.White))
+        Simge(R.drawable.i_ses, null, boy * 0.45f, if (maxWidth * v > boy * 0.8f) Renk.Gece else Color.White, Modifier.padding(start = boy * 0.32f).align(Alignment.CenterStart))
+    }
+}
 
 // --- görüntü
 

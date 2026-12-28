@@ -32,6 +32,8 @@ data class Kisi(
     val id: String, val ad: String,
     val bagli: Boolean = false, val zorlaniyor: Boolean = false,
     val mikrofon: Boolean = true, val kamera: Boolean = false, val paylasiyor: Boolean = false,
+    /** Paylaştığı filmin ses seviyesi; ses yoksa ya da eski sürümse null. */
+    val filmSeviyesi: Float? = null,
     val kameraIzi: VideoTrack? = null, val ekranIzi: VideoTrack? = null,
 )
 
@@ -40,6 +42,7 @@ data class OdaDurumu(
     val sunucu: Boolean = false, val yalniz: Boolean = false, val dolu: Boolean = false,
     val mikrofon: Boolean = true, val kamera: Boolean = false, val onKamera: Boolean = true,
     val paylasiyorum: Boolean = false, val filmSesiVar: Boolean = true,
+    val filmSeviyesi: Float = FilmSesi.VARSAYILAN,
     val kameram: VideoTrack? = null,
     val kisiler: List<Kisi> = emptyList(), val mesajlar: List<Mesaj> = emptyList(),
 ) {
@@ -181,18 +184,20 @@ class Oda(
         when (m.optString("t")) {
             "durum" -> {
                 b.mikrofon = m.optBoolean("mik"); b.kamera = m.optBoolean("kam")
+                b.filmSeviyesi = m.optDouble("film", -1.0).toFloat().takeIf { it in 0f..1f }
                 val paylasiyor = m.optBoolean("ekran"); val yeniPaylasim = paylasiyor && !b.paylasiyor
                 b.paylasiyor = paylasiyor
                 // İki kişi aynı anda başlarsa kimliği küçük olan kazanır.
                 if (yeniPaylasim && akis.value.paylasiyorum && b.id < ben) ekranDur()
                 hepsiniAyarla(); yayimla()
             }
+            "seviye" -> if (akis.value.paylasiyorum) m.optDouble("v").toFloat().takeIf { it in 0f..1f }?.let(::seviyeAyarla)
             "mesaj" -> m.optString("m").trim().take(MESAJ_SINIRI).takeIf { it.isNotEmpty() }?.let { mesajEkle(Mesaj(Kod.kimlik(), b.ad, it, false)) }
         }
     }
 
     private fun mesajEkle(m: Mesaj) = akis.update { it.copy(mesajlar = (it.mesajlar + m).takeLast(300)) }
-    private fun durumum() = akis.value.let { JSONObject().put("t", "durum").put("mik", it.mikrofon).put("kam", it.kamera).put("ekran", it.paylasiyorum).toString() }
+    private fun durumum() = akis.value.let { JSONObject().put("t", "durum").put("mik", it.mikrofon).put("kam", it.kamera).put("ekran", it.paylasiyorum).apply { if (it.paylasiyorum && it.filmSesiVar) put("film", it.filmSeviyesi.toDouble()) }.toString() }
     private fun duyur() = durumum().let { d -> baglar.values.forEach { it.konus(d) } }
     private fun paylasimVar() = akis.value.paylasiyorum || baglar.values.any { it.paylasiyor }
     private fun hepsiniAyarla() = baglar.values.forEach { it.ayarla(baglar.size, paylasimVar()) }
@@ -235,8 +240,16 @@ class Oda(
     fun ekranBasla(izin: MediaProjection, sesli: Boolean) = isle {
         try { yakala(EkranYakala(izin) { isle(::ekranDur) }) } catch (e: Exception) { izin.stop(); ekranBirak(); throw e }
         val sesVar = sesli && Build.VERSION.SDK_INT >= 29 && filmSesi.basla(izin)
-        akis.update { it.copy(filmSesiVar = sesVar) }
+        akis.update { it.copy(filmSesiVar = sesVar) }; duyur()
     }
+
+    /** Paylaşan kendi gönderdiği sesi değiştirir, izleyen paylaşandan ister; seviye herkes için ortaktır. */
+    fun filmSesi(v: Float) = isle {
+        val yeni = v.coerceIn(0f, 1f)
+        if (akis.value.paylasiyorum) seviyeAyarla(yeni)
+        else baglar.values.firstOrNull { it.paylasiyor && it.bagli }?.konus(JSONObject().put("t", "seviye").put("v", yeni.toDouble()).toString())
+    }
+    private fun seviyeAyarla(v: Float) { filmSesi.seviye = v; akis.update { it.copy(filmSeviyesi = v) }; duyur() }
 
     internal fun yakala(y: VideoCapturer) {
         ekranBirak()

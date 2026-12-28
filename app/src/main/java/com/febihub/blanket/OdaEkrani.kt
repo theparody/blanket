@@ -68,6 +68,7 @@ interface Eylemler {
     fun paylasmayiBirak() {}
     fun yuzenIzni() {}
     fun mesaj(metin: String) {}
+    fun filmSesi(seviye: Float) {}
     fun davet() {}
     fun kopyala() {}
     fun tamEkran(ac: Boolean) {}
@@ -97,6 +98,7 @@ fun OdaEkrani(d: OdaDurumu, e: Eylemler, yuzenIzinVar: Boolean = true, ilkSohbet
                         Perde(film, Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(20.dp)), enCok = this@BoxWithConstraints.maxHeight * 0.45f) {
                             YuvarlakDugme(R.drawable.i_buyut, "Tam ekran", Modifier.align(Alignment.BottomEnd).padding(10.dp), 40.dp, Color(0x99000000)) { e.tamEkran(true) }
                         }
+                        film.filmSeviyesi?.let { FilmSesiCubugu(it, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp), degisti = e::filmSesi) }
                         Spacer(Modifier.height(10.dp))
                     }
                     if (d.paylasiyorum) PaylasimKarti(d, e, yuzenIzinVar)
@@ -162,6 +164,10 @@ private fun PaylasimKarti(d: OdaDurumu, e: Eylemler, yuzenIzinVar: Boolean) = Co
         }
     }
     if (!d.filmSesiVar) Text(if (Build.VERSION.SDK_INT < 29) "Android 10 öncesinde film sesi paylaşılamıyor." else "Film sesi alınamadı. Mikrofon iznini kontrol et.", style = Yazi.Kucuk, color = Renk.Seftali)
+    if (d.filmSesiVar) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Karşıya giden film sesi", style = Yazi.Kucuk, color = Renk.Soluk)
+        FilmSesiCubugu(d.filmSeviyesi, Modifier.fillMaxWidth(), degisti = e::filmSesi)
+    }
     if (!yuzenIzinVar) BuyukDugme("Kameraları filmin üstünde göster", Modifier.fillMaxWidth(), yap = e::yuzenIzni)
     BuyukDugme("Paylaşmayı bitir", Modifier.fillMaxWidth(), dolu = false, renk = Color(0xFFFF8A80), yap = e::paylasmayiBirak)
 }
@@ -221,7 +227,7 @@ private fun Perde(film: Kisi, modifier: Modifier, enCok: Dp? = null, ustunde: @C
 private fun YatayFilm(d: OdaDurumu, film: Kisi, e: Eylemler, sohbet: Boolean, rozet: Int, sohbetAc: (Boolean) -> Unit, paylas: () -> Unit) {
     var kumanda by remember { mutableStateOf(true) }
     var yuzler by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(kumanda, d.mikrofon, d.kamera, sohbet, yuzler) { if (kumanda) { delay(4500); kumanda = false } }
+    LaunchedEffect(kumanda, film.filmSeviyesi, d.mikrofon, d.kamera, sohbet, yuzler) { if (kumanda) { delay(4500); kumanda = false } }
     Row(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.weight(1f).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null) { kumanda = !kumanda }) {
             Perde(film, Modifier.fillMaxSize())
@@ -230,14 +236,17 @@ private fun YatayFilm(d: OdaDurumu, film: Kisi, e: Eylemler, sohbet: Boolean, ro
             ) { karolar(d).forEach { k -> androidx.compose.runtime.key(k.id) { KisiKarosu(k, Modifier.size(104.dp, 78.dp), null, 16.dp) } } }
             if (!sohbet) SonMesaj(d, Modifier.align(Alignment.BottomStart).safeDrawingPadding().padding(12.dp)) { sohbetAc(true) }
             androidx.compose.animation.AnimatedVisibility(kumanda, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
+                Column(Modifier.safeDrawingPadding().padding(bottom = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+                film.filmSeviyesi?.let { FilmSesiCubugu(it, Modifier.width(240.dp), 40.dp, e::filmSesi) }
                 Row(
-                    Modifier.safeDrawingPadding().padding(bottom = 10.dp).clip(CircleShape).background(Color(0xCC1C1F33)).padding(8.dp), Arrangement.spacedBy(8.dp),
+                    Modifier.clip(CircleShape).background(Color(0xCC1C1F33)).padding(8.dp), Arrangement.spacedBy(8.dp),
                 ) {
                     val b = 46.dp
                     MikKam(d, e, b)
                     YuvarlakDugme(R.drawable.i_pencere, if (yuzler) "Kameraları gizle" else "Kameraları göster", boy = b, zemin = if (yuzler) Color.White else Renk.Cam, renk = if (yuzler) Renk.Gece else Color.White) { yuzler = !yuzler }
                     YuvarlakDugme(R.drawable.i_kucult, "Tam ekrandan çık", boy = b) { e.tamEkran(false) }
                     YuvarlakDugme(R.drawable.i_ayril, "Odadan ayrıl", boy = b, zemin = Renk.Kirmizi, yap = e::ayril)
+                }
                 }
             }
             // Küçük sohbet düğmesi filmde de hep elinin altında.

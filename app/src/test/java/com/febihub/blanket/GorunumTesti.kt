@@ -65,7 +65,7 @@ class GorunumTesti {
     }
 
     private val e = object : Eylemler {}
-    private val filmli = oda.copy(kisiler = listOf(songul.copy(paylasiyor = true), emre), mesajlar = m)
+    private val filmli = oda.copy(kisiler = listOf(songul.copy(paylasiyor = true, filmSeviyesi = 0.5f), emre), mesajlar = m)
 
     @Test fun giris() = cek("01-giris") { Giris("Ferhat", false, null, {}) { _, _ -> } }
     @Test @Config(qualifiers = YATAY) fun girisYatay() = cek("02-giris-yatay") { Giris("Ferhat", false, null, {}) { _, _ -> } }

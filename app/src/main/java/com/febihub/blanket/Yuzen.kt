@@ -78,7 +78,7 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
             setContent {
                 val d by oda.durum.collectAsStateWithLifecycle()
                 odakYon = LocalFocusManager.current
-                Tema { CompositionLocalProvider(LocalEgl provides oda.egl.eglBaseContext) { YuzenIcerik(d, ::suru, ::birak, ::odaklan, oda::mesaj, sohbetAcik, ::yaziyor) } }
+                Tema { CompositionLocalProvider(LocalEgl provides oda.egl.eglBaseContext) { YuzenIcerik(d, ::suru, ::birak, ::odaklan, oda::mesaj, sohbetAcik, ::yaziyor, filmSesi = oda::filmSesi) } }
             }
         }
         val kok = object : FrameLayout(baglam) {
@@ -143,7 +143,7 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
 
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
-fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, odaklan: (Boolean) -> Unit, mesaj: (String) -> Unit, sohbet: Boolean = false, yaziyor: (Boolean) -> Unit = {}, ilkOdak: Boolean = false) {
+fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, odaklan: (Boolean) -> Unit, mesaj: (String) -> Unit, sohbet: Boolean = false, yaziyor: (Boolean) -> Unit = {}, ilkOdak: Boolean = false, filmSesi: (Float) -> Unit = {}) {
     var kucuk by remember { mutableStateOf(false) }
     var gorulen by remember { mutableIntStateOf(d.mesajlar.count { !it.benden }) }
     val gelen = d.mesajlar.count { !it.benden }
@@ -179,6 +179,7 @@ fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, o
             }
         }
         if (son != null && gorunen == son.no) Text("${son.ad}: ${son.metin}", Modifier.width(100.dp * sutun).padding(4.dp), style = Yazi.Etiket, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        if (d.filmSesiVar) FilmSesiCubugu(d.filmSeviyesi, Modifier.width(if (sutun == 1) 100.dp else 206.dp), 36.dp, filmSesi)
         Row(Modifier.width(if (sutun == 1) 100.dp else 206.dp), Arrangement.SpaceEvenly) {
             YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", boy = 44.dp, rozet = rozet) { odaklan(true) }
             YuvarlakDugme(R.drawable.i_kucult, "Küçült", boy = 44.dp) { kucuk = true }

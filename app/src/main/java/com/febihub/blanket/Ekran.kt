@@ -120,6 +120,9 @@ class FilmSesi {
     @Volatile private var calisiyor = false
     /** Mikrofon kapalıyken yalnız kullanıcının sesi susar, film sesi sürer. */
     @Volatile var mikrofonAcik = true
+    /** 0..1. Android filmi telefonun ses ayarından bağımsız, tam seviyede verir; kısmak bize düşer. */
+    @Volatile var seviye = VARSAYILAN
+    private var sonKazanc = kazanc(VARSAYILAN)
 
     @RequiresApi(29)
     @SuppressLint("MissingPermission") // çağıran denetler
@@ -152,16 +155,19 @@ class FilmSesi {
 
     fun dur() { calisiyor = false; kayit = null }
 
+    internal fun denemeIcin(ses: ShortArray) { halka.yaz(ses, ses.size); calisiyor = true }
+
     /** WebRTC'nin mikrofon tamponu gönderilmeden hemen önce buraya uğrar. */
     fun karistir(tampon: ByteBuffer, kanal: Int, bayt: Int) {
         val d = tampon.duplicate().order(ByteOrder.nativeOrder()); d.clear()
         val s = d.asShortBuffer(); val kare = bayt / 2 / kanal
         val film = if (calisiyor) halka.oku(kare) else null
         if (mikrofonAcik && film == null) return
+        val bas = sonKazanc; val son = kazanc(seviye); sonKazanc = son // ani sıçrama çıtırtı yapar, yumuşak geçilir
         for (i in 0 until kare) for (k in 0 until kanal) {
             val j = i * kanal + k
             val mik = if (mikrofonAcik) s[j].toInt() else 0
-            s.put(j, (mik + (film?.get(i) ?: 0)).coerceIn(-32768, 32767).toShort())
+            s.put(j, (mik + (film?.let { it[i] * (bas + (son - bas) * i / kare) } ?: 0f).toInt()).coerceIn(-32768, 32767).toShort())
         }
     }
 
@@ -182,6 +188,9 @@ class FilmSesi {
 
     companion object {
         const val HIZ = 48000
+        const val VARSAYILAN = 0.5f
+        /** Kulak sesi doğrusal duymaz; kare eğrisiyle çubuğun ortası gerçekten yarı ses gibi gelir. */
+        fun kazanc(seviye: Float) = seviye.coerceIn(0f, 1f).let { it * it }
         const val HEDEF = HIZ * 40 / 1000
         const val EN_COK = HIZ * 160 / 1000
     }

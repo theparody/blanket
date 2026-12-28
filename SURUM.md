@@ -1,4 +1,3 @@
-- Sohbette klavye artık kapanıyor: mesajı gönderince, filme ya da sohbet kutusuna dokununca veya yazı alanının solundaki ok düğmesiyle.
-- Yatay ekranda yazarken yüzen sohbet tek satıra iner ve klavyenin üstüne sığar.
+- **Film sesi ayarı:** paylaşılan film artık karşıya son ses gitmez, yarı seviyede başlar. Paylaşan da izleyenler de kısıp açabilir; seviye odadaki herkes için ortaktır, konuşma sesi değişmez.
 
-Eski sürümün üstüne kurulur. Android 8.0 ve üstü.
+İzleyenlerin çubuğu görmesi için odadaki herkes bu sürüme geçmeli. Eski sürümün üstüne kurulur. Android 8.0 ve üstü.
