@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import org.json.JSONArray
 import org.json.JSONObject
 import org.webrtc.AudioSource
 import org.webrtc.AudioTrack
@@ -32,12 +33,17 @@ import java.util.concurrent.TimeUnit
 
 data class Mesaj(val no: String, val ad: String, val metin: String, val benden: Boolean)
 
+/** Ekrana oranla bir alan; [sutun] içindeki karelerin kaç sütun olduğu. */
+data class Yer(val x: Float, val y: Float, val en: Float, val boy: Float, val sutun: Int = 1)
+
 data class Kisi(
     val id: String, val ad: String,
     val bagli: Boolean = false, val zorlaniyor: Boolean = false,
     val mikrofon: Boolean = true, val kamera: Boolean = false, val paylasiyor: Boolean = false,
     /** Paylaştığı filmin ses seviyesi; ses yoksa ya da eski sürümse null. */
     val filmSeviyesi: Float? = null,
+    /** Paylaşanın filmin üstünde yüzen kameraları ve düğmeleri nerede duruyor. */
+    val yuzYeri: Yer? = null, val dugmeYeri: Yer? = null,
     val kameraIzi: VideoTrack? = null, val ekranIzi: VideoTrack? = null,
 )
 
@@ -51,6 +57,7 @@ data class OdaDurumu(
     val konusuncaKis: Boolean = true,
     /** Telefondan açılan video; ekran paylaşımında null. */
     val video: VideoDurumu? = null,
+    val yuzYeri: Yer? = null, val dugmeYeri: Yer? = null,
     val kameram: VideoTrack? = null, val ekranim: VideoTrack? = null,
     val kisiler: List<Kisi> = emptyList(), val mesajlar: List<Mesaj> = emptyList(),
 ) {
@@ -207,6 +214,7 @@ class Oda(
                 b.mikrofon = m.optBoolean("mik"); if (!b.mikrofon) b.konusuyor = false
                 b.kamera = m.optBoolean("kam")
                 b.filmSeviyesi = m.optDouble("film", -1.0).toFloat().takeIf { it in 0f..1f }
+                b.yuzYeri = yerOku(m.optJSONArray("yuz")); b.dugmeYeri = yerOku(m.optJSONArray("dug"))
                 val paylasiyor = m.optBoolean("ekran"); val yeniPaylasim = paylasiyor && !b.paylasiyor
                 b.paylasiyor = paylasiyor
                 // İki kişi aynı anda başlarsa kimliği küçük olan kazanır.
@@ -221,7 +229,13 @@ class Oda(
     }
 
     private fun mesajEkle(m: Mesaj) = akis.update { it.copy(mesajlar = (it.mesajlar + m).takeLast(300)) }
-    private fun durumum() = akis.value.let { JSONObject().put("t", "durum").put("mik", it.mikrofon).put("kam", it.kamera).put("ekran", it.paylasiyorum).apply { if (it.paylasiyorum && it.filmSesiVar) put("film", it.filmSeviyesi.toDouble()) }.toString() }
+    private fun durumum() = akis.value.let { JSONObject().put("t", "durum").put("mik", it.mikrofon).put("kam", it.kamera).put("ekran", it.paylasiyorum).apply { if (it.paylasiyorum && it.filmSesiVar) put("film", it.filmSeviyesi.toDouble()); if (it.ekraniPaylasiyorum) { yerYaz(it.yuzYeri)?.let { y -> put("yuz", y) }; yerYaz(it.dugmeYeri)?.let { y -> put("dug", y) } } }.toString() }
+    private fun yerYaz(y: Yer?) = y?.let { JSONArray(listOf(it.x, it.y, it.en, it.boy).map(Float::toDouble) + it.sutun) }
+    private fun yerOku(a: JSONArray?): Yer? {
+        if (a == null || a.length() < 5) return null
+        val s = List(4) { a.optDouble(it).toFloat() }
+        return if (s.all { it in -0.2f..1.2f } && s[2] > 0 && s[3] > 0) Yer(s[0], s[1], s[2], s[3], a.optInt(4).coerceIn(1, 3)) else null
+    }
     private fun duyur() = durumum().let { d -> baglar.values.forEach { it.konus(d) } }
     private fun paylasimVar() = akis.value.paylasiyorum || baglar.values.any { it.paylasiyor }
     private fun hepsiniAyarla() {
@@ -249,6 +263,8 @@ class Oda(
         tepkiAkisi.tryEmit(Tepki(Kod.kimlik(), "ben", ad, t))
         JSONObject().put("t", "tepki").put("v", t.kod).toString().let { s -> baglar.values.forEach { it.konus(s) } }
     }
+
+    fun yuzenYeri(yuz: Yer?, dugme: Yer?) = isle { if (yuz != akis.value.yuzYeri || dugme != akis.value.dugmeYeri) { akis.update { it.copy(yuzYeri = yuz, dugmeYeri = dugme) }; if (akis.value.paylasiyorum) duyur() } }
 
     fun konusuncaKis(ac: Boolean) = isle { akis.update { it.copy(konusuncaKis = ac) }; kismayiAyarla() }
 

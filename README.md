@@ -20,7 +20,7 @@ Film telefonundaysa ekran paylaşmana gerek yok: film düğmesinden **Telefondak
 
 - Netflix, Disney+ gibi korumalı uygulamalar ekran paylaşımında **siyah** görünür. Bunu uygulamalar kendisi engeller.
 - Bazı uygulamalar ses paylaşımını da kapatır; o zaman görüntü gider, ses gitmez.
-- Android 13 ve altında bütün ekran paylaşıldığı için yüzen kameralar izleyenlerde de görünür; küçültülebilir.
+- Bütün ekran paylaşılırsa yüzen kameralar da görüntüye girer. İzleyen yatay tam ekrandayken kendi kameraları bunların üstüne yerleşir; dikey ekranda küçük hâlleri görünebilir. Android 14 ve üstünde "tek uygulama" seçilirse hiç gitmezler.
 - Paylaşan telefon görüntüyü her izleyiciye ayrı gönderir. İki üç kişide rahat, altı kişide güçlü Wi-Fi ister.
 
 - Telefondaki videolarda altyazı henüz gösterilmez. Biçim desteği telefona bağlıdır (MP4, MKV, WebM çoğunlukla çalışır).
