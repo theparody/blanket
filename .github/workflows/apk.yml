@@ -35,6 +35,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ekranlar, path: app/build/goruntu, retention-days: 7 }
+      - name: GECICI goruntu dali
+        if: always()
+        run: |
+          rm -rf /tmp/g; mkdir /tmp/g; cp -r app/build/goruntu /tmp/g/ || true; cd /tmp/g; git init -q -b goruntu-derle; git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm goruntu
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} goruntu-derle
 
   dene:
     runs-on: ubuntu-latest
@@ -65,6 +71,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "android-${{ matrix.api }}", path: kayit, retention-days: 7 }
+      - name: GECICI goruntu dali
+        if: always()
+        run: |
+          rm -rf /tmp/g; mkdir /tmp/g; cp -r kayit /tmp/g/ || true; cd /tmp/g; git init -q -b goruntu-${{ matrix.api }}; git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm goruntu
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} goruntu-${{ matrix.api }}
 
   yayin:
     if: github.ref == 'refs/heads/main'
