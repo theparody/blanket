@@ -15,8 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -122,9 +120,9 @@ class GorunumTesti {
             }
         }
         kural.mainClock.advanceTimeBy(7000)
-        val r = kural.onRoot().captureToImage(); val px = r.toPixelMap(); var kirmizi = 0
-        for (y in 0 until r.height) for (x in 0 until r.width) px[x, y].let { if (it.red > 0.9f && it.green < 0.1f && it.blue < 0.1f) kirmizi++ }
         kural.onRoot().captureRoboImage("build/goruntu/28-ortme.png", RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5)))
+        val r = android.graphics.BitmapFactory.decodeFile("build/goruntu/28-ortme.png"); var kirmizi = 0
+        for (y in 0 until r.height) for (x in 0 until r.width) r.getPixel(x, y).let { if ((it shr 16 and 255) > 200 && (it shr 8 and 255) < 50 && (it and 255) < 50) kirmizi++ }
         // Kareler arası ince boşluk ve daire kenarı dışında bir şey sızmamalı.
         org.junit.Assert.assertTrue("görünen yüzen kare: $kirmizi", kirmizi < r.width * r.height * 0.002)
     }
