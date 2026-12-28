@@ -39,7 +39,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.pro")
             signingConfig = signingConfigs.getByName("elden")
-            ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
+            ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") + if (project.hasProperty("emulator")) setOf("x86_64") else emptySet() }
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
