@@ -105,6 +105,36 @@ class CekirdekTesti {
         f.karistir(t, 1, 960); assertEquals(8100, t.getShort(700).toInt()) // konuşma aynı kalır
     }
 
+    @Test fun konusmaSezilir() {
+        val k = Konusma()
+        repeat(300) { assertTrue(!k.ver(0.004f, 0f)) } // sessiz oda
+        repeat(5) { k.ver(0.2f, 0f) }; repeat(20) { k.ver(0.003f, 0f) }; assertTrue("tek tıkırtı konuşma değil", !k.konusuyor)
+        repeat(20) { k.ver(0.08f, 0f) }; assertTrue(k.konusuyor)
+        repeat(40) { k.ver(0.003f, 0f) }; assertTrue("kelime arasında sürer", k.konusuyor)
+        repeat(100) { k.ver(0.003f, 0f) }; assertTrue(!k.konusuyor)
+        repeat(100) { k.ver(0.03f, 0.25f) }; assertTrue("hoparlörden dönen film konuşma sayılmaz", !k.konusuyor)
+    }
+
+    @Test fun konusulunca_filmIner() {
+        val f = FilmSesi(); f.seviye = 1f; f.kaynak = { ShortArray(it) { 10_000 } }
+        val t = ByteBuffer.allocateDirect(960).order(ByteOrder.nativeOrder())
+        fun son(): Int { repeat(480) { t.putShort(it * 2, 0) }; f.karistir(t, 1, 960); return t.getShort(900).toInt() }
+        repeat(5) { son() }; assertEquals(10_000, son())
+        f.kis = true; repeat(60) { son() }; assertTrue("${son()}", son() in 2_900..3_200)
+        f.kis = false; repeat(300) { son() }; assertTrue(son() > 9_800)
+    }
+
+    @Test fun videoSesiZamanindaVerilir() {
+        var an = 0L; val z = ZamanliSes { an }
+        // 44100 Hz stereo, 2 saniye önden çözülmüş ses: her örneğin değeri zamanını söyler (ms).
+        for (p in 0 until 200) z.yaz(5_000_000L + p * 10_000L, ShortArray(882) { i -> (p * 10 + i / 2 / 44.1).toInt().toShort() }, 2, 44_100)
+        assertNull(z.oku(480)); z.oynuyor = true; z.saat(5_000_000L)
+        repeat(100) { i -> val s = z.oku(480)!!; assertTrue("$i: ${s[0]}", kotlin.math.abs(s[0] - i * 10) <= 41); an += 10_000_000L; if (i % 10 == 0) z.saat(5_000_000L + an / 1000) }
+        an += 500_000_000L; z.saat(5_000_000L + an / 1000) // takılınca birikeni atıp yetişir
+        assertTrue(kotlin.math.abs(z.oku(480)!![0] - 1500) <= 41)
+        z.oynuyor = false; assertNull(z.oku(480)); z.temizle(); z.oynuyor = true; assertNull(z.oku(480))
+    }
+
     @Test fun olcekVeSdp() {
         assertEquals(1280 to 576, EkranYakala.olcekle(2400, 1080)); assertEquals(576 to 1280, EkranYakala.olcekle(1080, 2400))
         val s = "a=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\na=rtpmap:63 red/48000/2\r\n"

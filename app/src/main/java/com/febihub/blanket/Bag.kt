@@ -22,7 +22,7 @@ import java.nio.ByteBuffer
 internal class Bag(private val oda: Oda, val id: String, val ad: String) {
     val arayan = oda.ben < id
     var bagli = false; private set
-    var mikrofon = true; var kamera = false; var paylasiyor = false; var filmSeviyesi: Float? = null
+    var mikrofon = true; var kamera = false; var paylasiyor = false; var filmSeviyesi: Float? = null; var konusuyor = false
     var sonGorulme = System.nanoTime(); var sonArama = System.nanoTime()
     private val dogum = System.nanoTime()
 

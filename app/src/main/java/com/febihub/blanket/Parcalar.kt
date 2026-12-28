@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -192,6 +194,39 @@ fun FilmSesiCubugu(seviye: Float, modifier: Modifier = Modifier, boy: Dp = 44.dp
         Simge(R.drawable.i_ses, null, boy * 0.45f, if (maxWidth * v > boy * 0.8f) Renk.Gece else Color.White, Modifier.padding(start = boy * 0.32f).align(Alignment.CenterStart))
     }
 }
+
+/** Videonun neresinde olduğun; sürüklerken yalnız çubuk gider, bırakınca video atlar. */
+@Composable
+fun IlerlemeCubugu(konum: Long, sure: Long, modifier: Modifier = Modifier, git: (Long) -> Unit) {
+    var elde by remember { mutableStateOf<Float?>(null) }
+    val v = elde ?: if (sure > 0) (konum.toFloat() / sure).coerceIn(0f, 1f) else 0f
+    val yap by rememberUpdatedState(git)
+    val uzun by rememberUpdatedState(sure)
+    var birakildi by remember { mutableStateOf(0) }
+    LaunchedEffect(birakildi) { delay(700); elde = null } // video yeni yerine varana kadar çubuk geri sıçramasın
+    Row(modifier, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Text(sureYaz((v * sure).toLong()), style = Yazi.Etiket)
+        BoxWithConstraints(
+            Modifier.weight(1f).height(40.dp)
+                .semantics { contentDescription = "Video konumu"; progressBarRangeInfo = ProgressBarRangeInfo(v, 0f..1f); setProgress { yap((it * uzun).toLong()); true } }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val ilk = awaitFirstDown(); ilk.consume(); elde = (ilk.position.x / size.width).coerceIn(0f, 1f)
+                        while (true) { val o = awaitPointerEvent().changes.firstOrNull { it.id == ilk.id } ?: break; o.consume(); if (!o.pressed) break; elde = (o.position.x / size.width).coerceIn(0f, 1f) }
+                        elde?.let { yap((it * uzun).toLong()) }; birakildi++
+                    }
+                },
+            Alignment.CenterStart,
+        ) {
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Color(0x59FFFFFF)))
+            Box(Modifier.width(maxWidth * v).height(6.dp).clip(CircleShape).background(Color.White))
+            Box(Modifier.offset(x = (maxWidth - 16.dp) * v).size(16.dp).clip(CircleShape).background(Color.White))
+        }
+        Text(sureYaz(sure), style = Yazi.Etiket, color = Renk.Soluk)
+    }
+}
+
+fun sureYaz(ms: Long): String { val s = ms / 1000; return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }
 
 // --- görüntü
 

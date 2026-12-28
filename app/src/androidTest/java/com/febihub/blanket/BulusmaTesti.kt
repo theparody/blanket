@@ -145,9 +145,10 @@ class BulusmaTesti {
         val kam = kareSay(b.d().kisiler.first().kameraIzi); bekle("kamera görüntüsü geliyor") { kam.get() > 5 }
         b.mesaj("Hazır mısın?"); bekle("mesaj geldi") { a.d().mesajlar.size == 1 }; cek("3-iki-kisi")
 
-        cihaz.findObject(By.desc("Ekranını paylaş")).click()
-        assertNotNull(cihaz.wait(Until.findObject(By.text("Devam et")), 10_000)); cek("4-paylasim-bilgisi")
-        cihaz.findObject(By.text("Devam et")).click()
+        cihaz.findObject(By.desc("Tepki gönder")).click(); cihaz.wait(Until.findObject(By.desc("Kalp")), 5_000)!!.click(); cek("3b-tepki")
+        cihaz.findObject(By.desc("Film başlat")).click()
+        assertNotNull(cihaz.wait(Until.findObject(By.text("Ekranı paylaş")), 10_000)); cek("4-paylasim-bilgisi")
+        cihaz.findObject(By.text("Ekranı paylaş")).click()
         bekle("ekran paylaşımı başladı") { a.d().paylasiyorum && b.d().paylasan != null }
         assertTrue("film sesi yakalanıyor", a.d().filmSesiVar)
         val ek = kareSay(b.d().paylasan!!.ekranIzi)
@@ -181,6 +182,26 @@ class BulusmaTesti {
          cihaz.setOrientationNatural(); cihaz.unfreezeRotation()
 
         a.ekraniBirak(); bekle("paylaşım bitti") { b.d().paylasan == null }
+        // Telefondaki video: görüntü, ses, duraklatma, sarma.
+        val dosya = File(baglam.filesDir, "deneme.mp4"); arac.context.assets.open("deneme.mp4").use { g -> dosya.outputStream().use(g::copyTo) }
+        a.videoBasla(android.net.Uri.fromFile(dosya), "Deneme filmi")
+        baglam.startActivity(Intent(baglam, AnaEkran::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        bekle("video paylaşımda") { b.d().paylasan != null && a.d().video?.oynuyor == true }
+        boy.set(0 to 0); val vk = kareSay(b.d().paylasan!!.ekranIzi)
+        bekle("video kareleri geliyor") { vk.get() > 20 }
+        bekle("video oranı doğru") { boy.get().let { it.second > 0 && kotlin.math.abs(it.first.toFloat() / it.second - 16f / 9) < 0.03f } }
+        bekle("video sesi yola çıkıyor") { a.filmSesi.filmGucu > 0.02f }
+        assertNotNull(cihaz.wait(Until.findObject(By.desc("Duraklat")), 10_000)); cek("11-video")
+        cihaz.findObject(By.desc("Duraklat")).click(); bekle("duraklatıldı") { a.d().video?.oynuyor == false && a.filmSesi.filmGucu == 0f }
+        a.videoGit(15_000); bekle("sarıldı") { (a.d().video?.konum ?: 0) in 13_000..17_000 }
+        a.videoOynatDurdur(); bekle("sarınca ses yine geliyor") { a.d().video?.oynuyor == true && a.filmSesi.filmGucu > 0.02f }
+        val gelen = java.util.concurrent.atomic.AtomicReference<Tepki>(); val dinle = Thread { runCatching { kotlinx.coroutines.runBlocking { b.tepkiler.collect { gelen.set(it) } } } }.apply { start() }
+        Thread.sleep(500); a.tepki(TepkiTuru.Gulme); bekle("tepki karşıya ulaştı") { gelen.get()?.tur == TepkiTuru.Gulme }; dinle.interrupt()
+        cihaz.findObject(By.desc("Tam ekran")).click(); Thread.sleep(2500); cek("12-video-tam"); cihaz.pressBack(); Thread.sleep(1500)
+        a.ekraniBirak(); bekle("video bitti") { b.d().paylasan == null && a.d().video == null }
+        val bozuk = File(baglam.filesDir, "bozuk.mp4").apply { writeText("video değil") }
+        a.videoBasla(android.net.Uri.fromFile(bozuk), "Bozuk"); Thread.sleep(3000); bekle("bozuk dosya odayı düşürmez") { !a.d().paylasiyorum && a.d().kisiler.single().bagli }
+
         b.kamera(false); b.isle { b.yakala(SahteEkran()) }; bekle("öbürü paylaşıyor") { a.d().paylasan != null }
         baglam.startActivity(Intent(baglam, AnaEkran::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         assertNotNull(cihaz.wait(Until.findObject(By.desc("Tam ekran")), 15_000)); cek("9-izleyen")
@@ -189,5 +210,9 @@ class BulusmaTesti {
         Suren.oda.value = null
         assertNotNull(cihaz.wait(Until.findObject(By.text("Oda aç")), 15_000))
         bekle("ayrıldığı görüldü") { b.d().kisiler.isEmpty() }
+        // Davet sayfasının açtığı adres kodu doldurmalı ama kendiliğinden odaya girmemeli.
+        baglam.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("blanket://oda/K7M2-Q9XZ")).setPackage(baglam.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        assertNotNull(cihaz.wait(Until.findObject(By.text("Film odasına davetlisin")), 15_000)); cek("13-davet"); assertTrue(Suren.oda.value == null)
+        cihaz.findObject(By.text("Katıl")).click(); bekle("davetle girildi") { Suren.oda.value?.durum?.value?.kod == "K7M2Q9XZ" }
     }
 }

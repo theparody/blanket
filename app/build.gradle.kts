@@ -17,8 +17,8 @@ android {
         applicationId = "com.febihub.blanket"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "TURN_URL", turnDegeri("TURN_URL"))
         buildConfigField("String", "TURN_USER", turnDegeri("TURN_USER"))
@@ -62,6 +62,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.github.webrtc-sdk:android:137.7151.05")
 

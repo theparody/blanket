@@ -67,9 +67,9 @@ class GorunumTesti {
     private val e = object : Eylemler {}
     private val filmli = oda.copy(kisiler = listOf(songul.copy(paylasiyor = true, filmSeviyesi = 0.5f), emre), mesajlar = m)
 
-    @Test fun giris() = cek("01-giris") { Giris("Ferhat", false, null, {}) { _, _ -> } }
-    @Test @Config(qualifiers = YATAY) fun girisYatay() = cek("02-giris-yatay") { Giris("Ferhat", false, null, {}) { _, _ -> } }
-    @Test @Config(qualifiers = "w320dp-h568dp-320dpi") fun girisKucuk() = cek("03-giris-kucuk") { Giris("", false, "Bu oda dolu. Bir odada en çok 6 kişi olabilir.", {}) { _, _ -> } }
+    @Test fun giris() = cek("01-giris") { Giris("Ferhat", false, null, odaAc = {}) { _, _ -> } }
+    @Test @Config(qualifiers = YATAY) fun girisYatay() = cek("02-giris-yatay") { Giris("Ferhat", false, null, odaAc = {}) { _, _ -> } }
+    @Test @Config(qualifiers = "w320dp-h568dp-320dpi") fun girisKucuk() = cek("03-giris-kucuk") { Giris("", false, "Bu oda dolu. Bir odada en çok 6 kişi olabilir.", odaAc = {}) { _, _ -> } }
     @Test fun kod() = cek("04-kod") { Box(Modifier.fillMaxSize().background(Renk.Yuzey).padding(top = 40.dp)) { KodGirisi(false) {} } }
     @Test fun yalniz() = cek("05-oda-yalniz") { OdaEkrani(oda, e) }
     @Test fun uclu() = cek("06-oda-uclu") { OdaEkrani(oda.copy(kisiler = listOf(songul, emre)), e) }
@@ -78,11 +78,18 @@ class GorunumTesti {
     @Test @Config(qualifiers = YATAY) fun filmYatay() = cek("09-film-yatay") { OdaEkrani(filmli, e) }
     @Test @Config(qualifiers = YATAY) fun filmYataySohbet() = cek("10-film-yatay-sohbet") { OdaEkrani(filmli, e, ilkSohbet = true) }
     @Test fun paylasan() = cek("11-paylasan") { OdaEkrani(oda.copy(paylasiyorum = true, kisiler = listOf(songul, emre), mesajlar = m), e, false) }
-    @Test fun paylasimBilgisi() = cek("12-paylasim-bilgisi") { Box(Modifier.background(Renk.Yuzey).padding(top = 30.dp)) { PaylasimBilgisi(false, {}, {}) } }
+    @Test fun paylasimBilgisi() = cek("12-paylasim-bilgisi") { Box(Modifier.background(Renk.Yuzey).padding(top = 30.dp)) { PaylasimBilgisi(false, {}, {}, {}) } }
     @Test fun yuzen() = cek("13-yuzen") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda.copy(kisiler = listOf(songul, emre)), { _, _ -> }, {}, {}, {}) } }
     @Test fun yuzenYalniz() = cek("17-yuzen-yalniz") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda, { _, _ -> }, {}, {}, {}) } }
     @Test @Config(qualifiers = YATAY) fun yuzenYatay() = cek("19-yuzen-yatay") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda.copy(kisiler = listOf(songul)), { _, _ -> }, {}, {}, {}) } }
     @Test @Config(qualifiers = YATAY) fun yuzenYatayAlti() = cek("20-yuzen-yatay-alti") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda.copy(kisiler = List(5) { songul.copy(id = "$it") }), { _, _ -> }, {}, {}, {}) } }
+    private val videolu = oda.copy(paylasiyorum = true, video = VideoDurumu("Tatil 2026", 754_000, 5_912_000, true), kisiler = listOf(songul), mesajlar = m)
+    @Test fun video() = cek("21-video") { OdaEkrani(videolu, e, ilkTepki = true) }
+    @Test @Config(qualifiers = YATAY) fun videoYatay() = cek("22-video-yatay") { OdaEkrani(videolu, e, ilkTepki = true) }
+    @Test @Config(qualifiers = "w320dp-h568dp-320dpi") fun videoKucuk() = cek("23-video-kucuk") { OdaEkrani(videolu, e) }
+    @Test fun davetli() = cek("24-davetli") { Box(Modifier.fillMaxSize().background(Renk.Yuzey).padding(top = 40.dp)) { KodGirisi(false, "K7M2Q9XZ") {} } }
+    @Test fun yagmur() = cek("25-tepkiler") { OdaEkrani(filmli, e, tepkiler = kotlinx.coroutines.flow.flow { TepkiTuru.entries.forEach { emit(Tepki(it.kod, "a", "Songül", it)) } }) }
+    @Test fun yuzenTepki() = cek("26-yuzen-tepki") { Box(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp)) { YuzenIcerik(oda.copy(kisiler = listOf(songul)), { _, _ -> }, {}, {}, {}, tepkiler = kotlinx.coroutines.flow.flowOf(Tepki("1", "a", "Songül", TepkiTuru.Gulme)), ilkTepki = true) } }
     @Test fun yuzenSohbet() = cek("14-yuzen-sohbet") { Column(Modifier.fillMaxSize().background(Color(0xFF22384A)).padding(24.dp), horizontalAlignment = Alignment.End) { YuzenIcerik(filmli, { _, _ -> }, {}, {}, {}, sohbet = true) } }
     @Test @Config(qualifiers = YATAY) fun yuzenYazarken() = cek("18-yuzen-yatay-yazarken") { Column(Modifier.fillMaxSize().background(Color(0xFF22384A)), horizontalAlignment = Alignment.End) { YuzenIcerik(filmli, { _, _ -> }, {}, {}, {}, sohbet = true, ilkOdak = true) } }
     @Test fun alti() = cek("15-alti-kisi") { OdaEkrani(filmli.copy(kisiler = filmli.kisiler + listOf(songul.copy(id = "c", ad = "Zeynep"), Kisi("d", "Ali"), songul.copy(id = "f", ad = "Deniz"))), e) }

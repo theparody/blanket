@@ -22,6 +22,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** Ekran görüntüsünü WebRTC'ye verir. Film duraklayınca da son kareyi yineler ki sonradan gelen siyah ekran görmesin. */
 class EkranYakala(private val izin: MediaProjection, private val bitti: () -> Unit) : VideoCapturer {
@@ -123,6 +124,15 @@ class FilmSesi {
     /** 0..1. Android filmi telefonun ses ayarından bağımsız, tam seviyede verir; kısmak bize düşer. */
     @Volatile var seviye = VARSAYILAN
     private var sonKazanc = kazanc(VARSAYILAN)
+    /** Filmin o anki sesini veren yer: ekran paylaşımı ya da açılan video dosyası. */
+    @Volatile internal var kaynak: ((Int) -> ShortArray?)? = null
+    /** Biri konuşurken true; film yumuşakça iner, susunca yavaşça döner. */
+    @Volatile var kis = false
+    @Volatile var kisma = 1f; private set
+    @Volatile var konusmaDegisti: (Boolean) -> Unit = {}
+    private val konusma = Konusma()
+    /** Son gönderilen film sesinin gücü; testler sesin gerçekten yola çıktığını buradan görür. */
+    @Volatile internal var filmGucu = 0f
 
     @RequiresApi(29)
     @SuppressLint("MissingPermission") // çağıran denetler
@@ -138,7 +148,7 @@ class FilmSesi {
             .setAudioPlaybackCaptureConfig(ayar).build()
         k.startRecording()
         check(k.recordingState == AudioRecord.RECORDSTATE_RECORDING)
-        kayit = k; calisiyor = true; halka.temizle()
+        kayit = k; calisiyor = true; halka.temizle(); kaynak = halka::oku
         Thread({
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
             val cift = ShortArray(HIZ / 100 * 2); val tek = ShortArray(HIZ / 100)
@@ -153,17 +163,29 @@ class FilmSesi {
         true
     }.getOrDefault(false)
 
-    fun dur() { calisiyor = false; kayit = null }
+    fun dur() { calisiyor = false; kayit = null; kaynak = null; filmGucu = 0f }
 
-    internal fun denemeIcin(ses: ShortArray) { halka.yaz(ses, ses.size); calisiyor = true }
+    internal fun denemeIcin(ses: ShortArray) { halka.yaz(ses, ses.size); kaynak = halka::oku }
+
+    private inline fun guc(n: Int, al: (Int) -> Int): Float {
+        if (n == 0) return 0f
+        var t = 0.0; for (i in 0 until n) { val v = al(i) / 32768.0; t += v * v }
+        return sqrt(t / n).toFloat()
+    }
 
     /** WebRTC'nin mikrofon tamponu gönderilmeden hemen önce buraya uğrar. */
     fun karistir(tampon: ByteBuffer, kanal: Int, bayt: Int) {
         val d = tampon.duplicate().order(ByteOrder.nativeOrder()); d.clear()
         val s = d.asShortBuffer(); val kare = bayt / 2 / kanal
-        val film = if (calisiyor) halka.oku(kare) else null
+        val film = kaynak?.invoke(kare)
+        filmGucu = if (film == null) 0f else guc(kare) { film[it].toInt() }
+        val once = konusma.konusuyor
+        val simdi = konusma.ver(if (mikrofonAcik) guc(kare) { s[it * kanal].toInt() } else 0f, filmGucu)
+        if (simdi != once) konusmaDegisti(simdi)
+        val hedef = if (kis) KISIK else 1f
+        kisma += (hedef - kisma) * if (hedef < kisma) 0.12f else 0.02f
         if (mikrofonAcik && film == null) return
-        val bas = sonKazanc; val son = kazanc(seviye); sonKazanc = son // ani sıçrama çıtırtı yapar, yumuşak geçilir
+        val bas = sonKazanc; val son = kazanc(seviye) * kisma; sonKazanc = son // ani sıçrama çıtırtı yapar, yumuşak geçilir
         for (i in 0 until kare) for (k in 0 until kanal) {
             val j = i * kanal + k
             val mik = if (mikrofonAcik) s[j].toInt() else 0
@@ -189,6 +211,7 @@ class FilmSesi {
     companion object {
         const val HIZ = 48000
         const val VARSAYILAN = 0.5f
+        const val KISIK = 0.3f
         /** Kulak sesi doğrusal duymaz; kare eğrisiyle çubuğun ortası gerçekten yarı ses gibi gelir. */
         fun kazanc(seviye: Float) = seviye.coerceIn(0f, 1f).let { it * it }
         const val HEDEF = HIZ * 40 / 1000

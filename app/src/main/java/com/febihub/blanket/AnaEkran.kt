@@ -13,6 +13,7 @@ import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
@@ -38,6 +39,8 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 
 class AnaEkran : ComponentActivity(), Eylemler {
     private val kayit by lazy { getSharedPreferences("blanket", MODE_PRIVATE) }
@@ -55,25 +58,48 @@ class AnaEkran : ComponentActivity(), Eylemler {
         if (s.resultCode == RESULT_OK && veri != null && Suren.oda.value != null) OdaHizmeti.ekran(this, veri)
     }
 
+    private val videoSecici = registerForActivityResult(ActivityResultContracts.OpenDocument()) { adres ->
+        if (adres != null) lifecycleScope.launch {
+            val ad = withContext(Dispatchers.IO) {
+                runCatching { contentResolver.query(adres, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()
+            }
+            Suren.oda.value?.videoBasla(adres, ad?.substringBeforeLast('.') ?: "Video")
+        }
+    }
+    private var davetKodu by mutableStateOf<String?>(null)
+
+    /** Davet sayfasından gelen kod yalnız doldurulur; odaya girmek yine kullanıcının dokunuşuyla olur. */
+    private fun davetOku(i: Intent?) {
+        val kod = i?.data?.takeIf { it.scheme == "blanket" }?.lastPathSegment?.let(Kod::bul) ?: return
+        setIntent(Intent(this, AnaEkran::class.java))
+        val suren = Suren.oda.value
+        if (suren == null) davetKodu = kod
+        else if (suren.durum.value.kod != kod) Toast.makeText(this, "Yeni odaya girmek için önce bu odadan ayrıl.", Toast.LENGTH_LONG).show()
+    }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); davetOku(intent) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         super.onCreate(savedInstanceState)
+        davetOku(intent)
         setContent {
             Tema {
                 val oda by Suren.oda.collectAsStateWithLifecycle()
                 val o = oda
                 if (o == null) {
                     LaunchedEffect(Unit) { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; cubuklar(true) }
-                    Giris(kayit.getString("ad", "").orEmpty(), bekliyor, bilgi, { iste(Kod.uret(), it, true) }, { ad, kod -> iste(kod, ad, false) })
+                    Giris(kayit.getString("ad", "").orEmpty(), bekliyor, bilgi, davetKodu, { davetKodu = null }, { iste(Kod.uret(), it, true) }, { ad, kod -> iste(kod, ad, false) })
                 } else {
                     val d by o.durum.collectAsStateWithLifecycle()
                     val yatay = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-                    val film = d.paylasan != null
+                    val film = d.film != null
+                    LaunchedEffect(d.video != null) { volumeControlStream = if (d.video != null) AudioManager.STREAM_MUSIC else AudioManager.STREAM_VOICE_CALL }
+                    LaunchedEffect(o) { o.uyarilar.collect { Toast.makeText(this@AnaEkran, it, Toast.LENGTH_LONG).show() } }
                     LaunchedEffect(yatay && film) { cubuklar(!(yatay && film)) }
                     LaunchedEffect(film) { if (!film) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
                     LaunchedEffect(d.dolu) { if (d.dolu) { bilgi = "Bu oda dolu. Bir odada en çok ${Oda.EN_COK} kişi olabilir."; ayril() } }
                     BackHandler { if (yatay && film) tamEkran(false) else moveTaskToBack(true) }
-                    CompositionLocalProvider(LocalEgl provides o.egl.eglBaseContext) { OdaEkrani(d, this, yuzenIzin) }
+                    CompositionLocalProvider(LocalEgl provides o.egl.eglBaseContext) { OdaEkrani(d, this, yuzenIzin, tepkiler = o.tepkiler) }
                 }
             }
         }
@@ -115,8 +141,17 @@ class AnaEkran : ComponentActivity(), Eylemler {
             if (izinVar(Manifest.permission.CAMERA)) oda.kamera(true)
             Suren.oda.value = oda
             OdaHizmeti.basla(this@AnaEkran)
-            bekliyor = false
+            bekliyor = false; davetKodu = null
+            withContext(Dispatchers.IO) { sayfayiYokla() }
         }
+    }
+
+    /** Davet sayfası yayında mı? Değilse mesaja çalışmayan link koymak yerine yalnız kod yazılır. */
+    private fun sayfayiYokla() {
+        if (kayit.getBoolean("sayfa", false)) return
+        runCatching {
+            (URL(SAYFA).openConnection() as HttpURLConnection).run { requestMethod = "HEAD"; connectTimeout = 8000; readTimeout = 8000; val var_ = responseCode == 200; disconnect(); var_ }
+        }.onSuccess { if (it) kayit.edit { putBoolean("sayfa", true) } }
     }
 
     // --- Eylemler
@@ -133,7 +168,8 @@ class AnaEkran : ComponentActivity(), Eylemler {
     override fun filmSesi(seviye: Float) { Suren.oda.value?.filmSesi(seviye) }
     override fun davet() {
         val kod = Kod.goster(Suren.oda.value?.durum?.value?.kod ?: return)
-        val metin = "Blanket'te film odama gel.\nDavet kodu: $kod\n\nUygulama: https://github.com/theparody/blanket/releases/latest"
+        val metin = if (kayit.getBoolean("sayfa", false)) "Blanket'te film odama gel:\n$SAYFA#$kod\n\nDavet kodu: $kod"
+        else "Blanket'te film odama gel.\nDavet kodu: $kod\n\nUygulama: https://github.com/theparody/blanket/releases/latest"
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, metin), "Davet gönder"))
     }
     override fun kopyala() {
@@ -143,6 +179,13 @@ class AnaEkran : ComponentActivity(), Eylemler {
     }
     override fun tamEkran(ac: Boolean) { requestedOrientation = if (ac) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT }
     override fun ayril() { Suren.oda.value = null }
+    override fun videoSec() { runCatching { videoSecici.launch(arrayOf("video/*", "application/x-matroska", "application/octet-stream")) } }
+    override fun videoOynatDurdur() { Suren.oda.value?.videoOynatDurdur() }
+    override fun videoGit(ms: Long) { Suren.oda.value?.videoGit(ms) }
+    override fun konusuncaKis(ac: Boolean) { Suren.oda.value?.konusuncaKis(ac) }
+    override fun tepki(t: TepkiTuru) { Suren.oda.value?.tepki(t) }
+
+    private companion object { const val SAYFA = "https://theparody.github.io/blanket/" }
 
     private fun ayarlaraGotur(neden: String) {
         Toast.makeText(this, "$neden. Uygulama ayarlarından aç, sonra odaya yeniden gir.", Toast.LENGTH_LONG).show()
