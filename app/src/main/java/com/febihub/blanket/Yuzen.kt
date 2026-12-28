@@ -97,13 +97,13 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
     private val alcak get() = baglam.resources.configuration.screenHeightDp < 480
     private fun px(dp: Int) = (dp * yogunluk).toInt()
 
-    private val kameralar = Parca(Gravity.TOP, px(12), px(12)) {
+    private val kameralar = Parca(Gravity.TOP, px(12), { px(12) }) {
         val d by oda.durum.collectAsStateWithLifecycle()
         // Dikey ekranda sohbetle kameralar yan yana sığmaz.
         if (!(sohbetAcik && LocalConfiguration.current.screenHeightDp >= 480)) YuzenKameralar(d, kucuk, { kucuk = it }, it::suru, it::birak, oda::filmSesi, oda.tepkiler) { r, sutun -> yuz = r to sutun; bildir() }
         else SideEffect { yuz = null; bildir() }
     }
-    private val dugmeler = Parca(Gravity.BOTTOM, px(12), px(72)) {
+    private val dugmeler = Parca(Gravity.BOTTOM, px(12), { px(if (alcak) 44 else 72) }) {
         val d by oda.durum.collectAsStateWithLifecycle()
         if (!kucuk && !sohbetAcik) YuzenDugmeler(d, { sohbetAc(true) }, it::suru, it::birak, oda::tepki) { r -> dugme = r to 1; bildir() }
         else SideEffect { dugme = null; bildir() }
@@ -125,7 +125,7 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
         sohbetAcik = ac
         if (!ac) { klavyeyiKapat(); sohbet?.kapat(); sohbet = null; return }
         val yanda = if (alcak) (yuz?.let { it.first.width.toInt() + px(8) } ?: 0) else 0
-        sohbet = Parca(Gravity.TOP, px(12) + yanda, if (alcak) px(8) else px(40), WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH) { p ->
+        sohbet = Parca(Gravity.TOP, px(12) + yanda, { if (alcak) px(8) else px(40) }, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH) { p ->
             val d by oda.durum.collectAsStateWithLifecycle()
             odakYon = LocalFocusManager.current
             YuzenSohbet(d, { sohbetAc(false) }, p::suru, p::birak, { basladi -> if (basladi && alcak) p.yukari() }, oda::mesaj)
@@ -151,18 +151,18 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
     }
 
     /** Sağ kenara bağlı tek bir yüzen pencere; ekran dönünce yine sağda kalır. */
-    private inner class Parca(dikey: Int, x0: Int, y0: Int, bayrak: Int = PASIF, icerik: @Composable (Parca) -> Unit) {
+    private inner class Parca(dikey: Int, x0: Int, private val y0: () -> Int, bayrak: Int = PASIF, icerik: @Composable (Parca) -> Unit) {
         private val altta = dikey == Gravity.BOTTOM
         private val yer = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, bayrak, PixelFormat.TRANSLUCENT,
-        ).apply { gravity = dikey or Gravity.RIGHT; x = x0; y = y0; title = "Blanket" }
+        ).apply { gravity = dikey or Gravity.RIGHT; x = x0; y = y0(); title = "Blanket" }
         val kok = object : FrameLayout(baglam) {
             /** Filme dokununca klavye kapanır; dokunuş filme de ulaşır. */
             override fun dispatchTouchEvent(o: MotionEvent): Boolean {
                 if (o.actionMasked == MotionEvent.ACTION_OUTSIDE) { klavyeyiKapat(); return true }
                 return super.dispatchTouchEvent(o)
             }
-            override fun onConfigurationChanged(y: Configuration?) { super.onConfigurationChanged(y); bildir(500) } // ekran döndü, pencere yerine otursun
+            override fun onConfigurationChanged(y: Configuration?) { super.onConfigurationChanged(y); if (!elle) { yer.y = y0(); guncelle() }; bildir(500) } // ekran döndü, pencere yerine otursun
             override fun dispatchKeyEvent(o: KeyEvent): Boolean {
                 if (o.keyCode == KeyEvent.KEYCODE_BACK && sohbetAcik) { if (o.action == KeyEvent.ACTION_UP) sohbetAc(false); return true }
                 return super.dispatchKeyEvent(o)
@@ -175,6 +175,7 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
             })
         }
         private var ekli = false
+        private var elle = false // kullanıcı taşıdıysa ekran dönünce yerine karışılmaz
 
         fun ekle() { ekli = runCatching { pencereler.addView(kok, yer) }.isSuccess }
         fun kapat() { if (ekli) runCatching { pencereler.removeViewImmediate(kok) }; ekli = false }
@@ -183,7 +184,7 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
 
         fun yukari() { yer.y = 0; guncelle() }
         fun suru(dx: Float, dy: Float) {
-            val (bx, by) = bosluk()
+            val (bx, by) = bosluk(); elle = true
             yer.x = (yer.x - dx.toInt()).coerceIn(0, bx); yer.y = (yer.y + if (altta) -dy.toInt() else dy.toInt()).coerceIn(0, by); guncelle()
         }
         /** Bırakınca iOS'taki gibi yakın kenara yaslanır. */
