@@ -69,9 +69,10 @@ import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Giris(ilkAd: String, bekliyor: Boolean, bilgi: String?, odaAc: (String) -> Unit, katil: (String, String) -> Unit) {
+fun Giris(ilkAd: String, bekliyor: Boolean, bilgi: String?, davet: String? = null, davetKapandi: () -> Unit = {}, odaAc: (String) -> Unit, katil: (String, String) -> Unit) {
     var ad by rememberSaveable { mutableStateOf(ilkAd) }
     var kodAcik by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(davet) { if (davet != null) kodAcik = true } // davet linkinden gelindi
     val odak = LocalFocusManager.current
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Renk.Gece)) {
@@ -109,19 +110,19 @@ fun Giris(ilkAd: String, bekliyor: Boolean, bilgi: String?, odaAc: (String) -> U
     }
 
     if (kodAcik) ModalBottomSheet(
-        { kodAcik = false }, sheetState = rememberModalBottomSheetState(true), containerColor = Renk.Yuzey,
+        { kodAcik = false; davetKapandi() }, sheetState = rememberModalBottomSheetState(true), containerColor = Renk.Yuzey,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-    ) { KodGirisi(bekliyor) { katil(ad, it) } }
+    ) { androidx.compose.runtime.key(davet) { KodGirisi(bekliyor, davet.orEmpty()) { katil(ad, it) } } }
 }
 
 @Composable
-fun KodGirisi(bekliyor: Boolean, katil: (String) -> Unit) {
-    var kod by rememberSaveable { mutableStateOf("") }
+fun KodGirisi(bekliyor: Boolean, ilkKod: String = "", katil: (String) -> Unit) {
+    var kod by rememberSaveable { mutableStateOf(ilkKod) }
     val pano = LocalClipboardManager.current
     val odak = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { odak.requestFocus() } }
+    LaunchedEffect(Unit) { if (ilkKod.isEmpty()) runCatching { odak.requestFocus() } }
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 20.dp).navigationBarsPadding(), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
-        Text("Davet kodu", style = Yazi.Baslik)
+        Text(if (ilkKod.isEmpty()) "Davet kodu" else "Film odasına davetlisin", style = Yazi.Baslik)
         BasicTextField(
             kod, { y -> kod = Kod.bul(y) ?: Kod.temizle(y) }, Modifier.focusRequester(odak).widthIn(max = 420.dp),
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),

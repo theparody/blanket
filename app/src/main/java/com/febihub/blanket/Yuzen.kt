@@ -12,6 +12,9 @@ import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,10 +44,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -55,6 +61,9 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 
 /** Paylaşan kişi film uygulamasındayken filmin üstünde duran kameralar ve sohbet. */
 class YuzenPencere(private val baglam: Context, private val oda: Oda) : LifecycleOwner, SavedStateRegistryOwner {
@@ -79,7 +88,7 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
             setContent {
                 val d by oda.durum.collectAsStateWithLifecycle()
                 odakYon = LocalFocusManager.current
-                Tema { CompositionLocalProvider(LocalEgl provides oda.egl.eglBaseContext) { YuzenIcerik(d, ::suru, ::birak, ::odaklan, oda::mesaj, sohbetAcik, ::yaziyor, filmSesi = oda::filmSesi) } }
+                Tema { CompositionLocalProvider(LocalEgl provides oda.egl.eglBaseContext) { YuzenIcerik(d, ::suru, ::birak, ::odaklan, oda::mesaj, sohbetAcik, ::yaziyor, filmSesi = oda::filmSesi, tepkiler = oda.tepkiler, tepki = oda::tepki) } }
             }
         }
         val kok = object : FrameLayout(baglam) {
@@ -144,7 +153,12 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
 
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
-fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, odaklan: (Boolean) -> Unit, mesaj: (String) -> Unit, sohbet: Boolean = false, yaziyor: (Boolean) -> Unit = {}, ilkOdak: Boolean = false, filmSesi: (Float) -> Unit = {}) {
+fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, odaklan: (Boolean) -> Unit, mesaj: (String) -> Unit, sohbet: Boolean = false, yaziyor: (Boolean) -> Unit = {}, ilkOdak: Boolean = false, filmSesi: (Float) -> Unit = {}, tepkiler: Flow<Tepki> = emptyFlow(), tepki: (TepkiTuru) -> Unit = {}, ilkTepki: Boolean = false) {
+    // Kişinin son tepkisi kendi karesinde görünür.
+    val sonTepki = remember { mutableStateMapOf<String, Tepki>() }
+    LaunchedEffect(tepkiler) { tepkiler.collect { t -> sonTepki[t.kim] = t; launch { delay(2600); if (sonTepki[t.kim] == t) sonTepki.remove(t.kim) } } }
+    var tepkiAcik by remember { mutableStateOf(ilkTepki) }
+    if (!ilkTepki) LaunchedEffect(tepkiAcik, sonTepki["ben"]) { if (tepkiAcik) { delay(5000); tepkiAcik = false } }
     var kucuk by remember { mutableStateOf(false) }
     var gorulen by remember { mutableIntStateOf(d.mesajlar.count { !it.benden }) }
     val gelen = d.mesajlar.count { !it.benden }
@@ -167,8 +181,8 @@ fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, o
     // Yatay ekran alçaktır: kameralar küçülüp yan yana dizilir ki düğmeler dışarıda kalmasın.
     val alcak = LocalConfiguration.current.screenHeightDp < 480
     val sutun = if (alcak) (if (yuzler.size > 4) 3 else yuzler.size.coerceAtMost(2)) else if (yuzler.size > 2) 2 else 1
-    val karoEn = if (alcak) 92.dp else 100.dp
-    val karoBoy = if (alcak) 70.dp else if (sutun == 1) 118.dp else 86.dp
+    val karoEn = if (sutun == 1) 128.dp else if (alcak) 92.dp else 100.dp
+    val karoBoy = if (alcak) 70.dp else if (sutun == 1) 112.dp else 86.dp
     val en = karoEn * sutun + 6.dp * (sutun - 1)
     Column(suruklenir.clip(RoundedCornerShape(24.dp)).background(Color(0xD91C1F33)).padding(6.dp), Arrangement.spacedBy(6.dp)) {
         yuzler.chunked(sutun).forEach { sira ->
@@ -179,6 +193,8 @@ fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, o
                             if (k.kamera && k.bagli) LocalGoruntu.current(k.kameraIzi, k.id == "ben" && d.onKamera, true) {} else Harfler(k.ad, boy = 44.dp)
                             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
                             Text(k.ad, Modifier.align(Alignment.BottomStart).padding(8.dp, 6.dp), style = Yazi.Etiket, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val t = sonTepki[k.id]; val buyu by animateFloatAsState(if (t != null) 1f else 0f, spring(0.5f, 500f), label = "tepki")
+                            if (t != null) Image(painterResource(t.tur.simge), t.tur.ad, Modifier.align(Alignment.TopEnd).padding(5.dp).size(34.dp).graphicsLayer { scaleX = buyu; scaleY = buyu })
                         }
                     }
                 }
@@ -186,9 +202,13 @@ fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, o
         }
         if (son != null && gorunen == son.no) Text("${son.ad}: ${son.metin}", Modifier.width(en).padding(4.dp), style = Yazi.Etiket, maxLines = 4, overflow = TextOverflow.Ellipsis)
         if (d.filmSesiVar) FilmSesiCubugu(d.filmSeviyesi, Modifier.width(en), 36.dp, filmSesi)
-        Row(Modifier.width(en), Arrangement.SpaceEvenly) {
-            YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", boy = 44.dp, rozet = rozet) { odaklan(true) }
-            YuvarlakDugme(R.drawable.i_kucult, "Küçült", boy = 44.dp) { kucuk = true }
+        if (tepkiAcik) Row(Modifier.width(en), Arrangement.SpaceBetween) {
+            TepkiTuru.entries.forEach { t -> Image(painterResource(t.simge), t.ad, Modifier.dokun(t.ad) { tepki(t) }.size(if (sutun == 1) 31.dp else 40.dp).padding(2.dp)) }
+        }
+        Row(Modifier.width(en), Arrangement.SpaceBetween) {
+            YuvarlakDugme(R.drawable.i_tepki, "Tepki gönder", boy = 40.dp, zemin = if (tepkiAcik) Color(0x59FFFFFF) else Renk.Cam) { tepkiAcik = !tepkiAcik }
+            YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", boy = 40.dp, rozet = rozet) { odaklan(true) }
+            YuvarlakDugme(R.drawable.i_kucult, "Küçült", boy = 40.dp) { kucuk = true }
         }
     }
 }

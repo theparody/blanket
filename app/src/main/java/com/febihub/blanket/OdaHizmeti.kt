@@ -50,7 +50,7 @@ class OdaHizmeti : Service() {
         val oda = Suren.oda.value
         if (oda == null || intent?.action == AYRIL) { one(false); ayril(); return START_NOT_STICKY }
         val izin = intent?.takeIf { it.action == EKRAN }?.let { IntentCompat.getParcelableExtra(it, VERI, Intent::class.java) }
-        one(izin != null || oda.durum.value.paylasiyorum)
+        one(izin != null || oda.durum.value.ekraniPaylasiyorum)
         izle(oda)
         if (izin != null) runCatching {
             val p = getSystemService(MediaProjectionManager::class.java).getMediaProjection(Activity.RESULT_OK, izin)
@@ -88,9 +88,9 @@ class OdaHizmeti : Service() {
         izlenen = oda
         sesYolu?.dur(); sesYolu = SesYolu(this).also { it.basla() }
         kapsam.launch { Suren.oda.collect { if (it !== oda) ayril() } }
-        kapsam.launch { oda.durum.map { it.paylasiyorum }.distinctUntilChanged().drop(1).collect { if (izlenen === oda) one(it) } }
+        kapsam.launch { oda.durum.map { it.ekraniPaylasiyorum }.distinctUntilChanged().drop(1).collect { if (izlenen === oda) one(it) } }
         kapsam.launch {
-            combine(oda.durum.map { it.paylasiyorum }, Suren.ekranOnde) { p, onde -> p && !onde }.distinctUntilChanged().collect { goster ->
+            combine(oda.durum.map { it.ekraniPaylasiyorum }, Suren.ekranOnde) { p, onde -> p && !onde }.distinctUntilChanged().collect { goster ->
                 yuzen?.kapat(); yuzen = null
                 if (goster && Settings.canDrawOverlays(this@OdaHizmeti)) yuzen = YuzenPencere(this@OdaHizmeti, oda).also { it.ac() }
             }

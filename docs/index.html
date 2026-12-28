@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blanket: film odasına davetlisin</title>
+<meta name="description" content="Uzaktakilerle aynı battaniyenin altında film izle.">
+<meta property="og:title" content="Blanket: film odasına davetlisin">
+<meta property="og:description" content="Uzaktakilerle aynı battaniyenin altında film izle.">
+<meta name="theme-color" content="#11142A">
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100svh;background:#11142A;color:#fff;font:17px/1.4 -apple-system,"SF Pro Text",Inter,Roboto,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;overflow-x:hidden}
+.sahne{width:100%;max-width:460px;display:block;margin-top:max(24px,env(safe-area-inset-top))}
+main{flex:1;width:100%;background:#6A4C93;display:flex;justify-content:center;padding:4px 24px max(28px,env(safe-area-inset-bottom))}
+.ic{width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px;text-align:center}
+h1{font-size:28px;line-height:1.15;letter-spacing:-.025em;text-wrap:balance}
+.kod{font-size:36px;font-weight:700;letter-spacing:.02em;margin:2px 0 8px;user-select:all;-webkit-user-select:all}
+p{color:rgba(255,255,255,.82);font-size:15px}
+a.d{display:block;padding:17px;border-radius:18px;font-weight:600;text-decoration:none;color:#11142A;background:#fff;transition:transform .15s}
+a.d:active{transform:scale(.97)}
+a.i{color:#fff;background:rgba(17,20,42,.38)}
+a:focus-visible{outline:3px solid #FFE3C2;outline-offset:3px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<svg class="sahne" viewBox="0 0 400 270" aria-hidden="true">
+<defs><linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF3DF"/><stop offset=".5" stop-color="#FFE3C2"/><stop offset="1" stop-color="#F9C4A0"/></linearGradient>
+<radialGradient id="g"><stop stop-color="#F2A98B" stop-opacity=".45"/><stop offset="1" stop-color="#F2A98B" stop-opacity="0"/></radialGradient></defs>
+<circle cx="200" cy="105" r="200" fill="url(#g)"/>
+<rect x="75" y="20" width="250" height="150" rx="16" fill="url(#p)"/>
+<g fill="#11142A"><circle cx="155" cy="135" r="29"/><rect x="104" y="166" width="102" height="80" rx="38"/><circle cx="243" cy="145" r="26"/><rect x="198" y="174" width="91" height="80" rx="34"/></g>
+</svg>
+<svg viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true" style="width:100%;height:110px;margin-top:-92px;display:block;flex:none">
+<path fill="#F2A98B" d="M0 24C60 2 110 8 170 18S310 34 400 10V90H0z"/><path fill="#C76B8F" d="M0 46C70 60 130 36 200 40S330 60 400 40V90H0z"/><path fill="#6A4C93" d="M0 72C80 56 150 76 230 70S350 60 400 70V91H0z"/>
+</svg>
+<main><div class="ic">
+<h1 id="baslik">Uzaktakilerle aynı battaniyenin altında film izle</h1>
+<div class="kod" id="kod" hidden></div>
+<a class="d" id="gir" hidden>Odaya gir</a>
+<a class="d" id="indir" href="https://github.com/theparody/blanket/releases/latest">Uygulamayı indir</a>
+<p id="not">Blanket Android telefonlarda çalışır.</p>
+</div></main>
+<script>
+(function(){
+  var h='[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}', m=new RegExp('^#('+h+')-?('+h+')$').exec(location.hash.toUpperCase());
+  if(!m) return;
+  var $=function(i){return document.getElementById(i)}, kod=m[1]+'-'+m[2];
+  $('baslik').textContent='Film odasına davetlisin';
+  $('kod').textContent=kod; $('kod').hidden=false;
+  if(/Android/i.test(navigator.userAgent)){
+    $('gir').href='intent://oda/'+kod+'#Intent;scheme=blanket;package=com.febihub.blanket;S.browser_fallback_url='+encodeURIComponent($('indir').href)+';end';
+    $('gir').hidden=false; $('indir').className='d i';
+    $('not').textContent='Blanket yüklü değilse önce indir, sonra bu sayfaya dönüp “Odaya gir”e dokun.';
+  } else $('not').textContent='Blanket şimdilik yalnız Android telefonlarda çalışıyor. Bu sayfayı Android telefonundan aç.';
+  window.addEventListener('hashchange',function(){location.reload()});
+})();
+</script>
+</body>
+</html>

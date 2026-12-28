@@ -14,12 +14,20 @@ Kotlin ve Jetpack Compose ile yazılmış yerel Android uygulaması.
 2. Filmi gösterecek kişi ekran düğmesine dokunur. Android 14 ve üstünde **tek uygulama** seçeneği en temizi: bildirimler ve yüzen kameralar filme karışmaz.
 3. Film uygulamasına geç. Kameralar ve sohbet filmin üstünde küçük bir pencerede yüzer; sürüklenir, küçülür.
 
+Film telefonundaysa ekran paylaşmana gerek yok: film düğmesinden **Telefondaki videoyu aç** ile seç, herkes birlikte izlesin.
+
 ### Bilinen sınırlar
 
 - Netflix, Disney+ gibi korumalı uygulamalar ekran paylaşımında **siyah** görünür. Bunu uygulamalar kendisi engeller.
 - Bazı uygulamalar ses paylaşımını da kapatır; o zaman görüntü gider, ses gitmez.
 - Android 13 ve altında bütün ekran paylaşıldığı için yüzen kameralar izleyenlerde de görünür; küçültülebilir.
 - Paylaşan telefon görüntüyü her izleyiciye ayrı gönderir. İki üç kişide rahat, altı kişide güçlü Wi-Fi ister.
+
+- Telefondaki videolarda altyazı henüz gösterilmez. Biçim desteği telefona bağlıdır (MP4, MKV, WebM çoğunlukla çalışır).
+
+### Davet linki
+
+`docs/index.html` davet sayfasıdır. Bir kez açılması gerekir: **Settings > Pages > Branch: `main`, klasör: `/docs` > Save**. Sayfa yayına girince uygulama bunu kendisi fark eder ve davet mesajına linki koyar; o zamana kadar yalnız kod gönderir. Kod linkte `#` işaretinden sonra durduğu için sunucuya gitmez.
 
 ## Nasıl çalışır
 
@@ -46,6 +54,9 @@ Bu bilgiler APK'nın içinden çıkarılabilir; ücretli bir hesabınkileri koym
 | `Oda.kt` | Odanın durumu ve kuralları |
 | `Bag.kt` | Bir kişiyle doğrudan bağlantı |
 | `Ekran.kt` | Ekran yakalama, film sesi |
+| `Video.kt` | Telefondaki videoyu oynatma, sesini görüntüyle eşleme |
+| `Konusma.kt` | Konuşmayı sezme (film sesini kısmak için) |
+| `Tepki.kt` | Tepkiler |
 | `SesYolu.kt` | Hoparlör ve kulaklık seçimi |
 | `OdaHizmeti.kt`, `Yuzen.kt` | Arka planda yaşama, filmin üstündeki pencere |
 | `Giris.kt`, `OdaEkrani.kt`, `Sohbet.kt`, `Parcalar.kt` | Arayüz |
