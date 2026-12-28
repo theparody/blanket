@@ -97,6 +97,22 @@ class BulusmaTesti {
         val k2 = kareSay(c2.d().paylasan!!.ekranIzi); bekle("sonradan gelen de filmi görüyor") { k2.get() > 5 }
     }
 
+    private fun klavye(c: UiDevice) = c.executeShellCommand("dumpsys input_method").contains("mInputShown=true")
+
+    /** Klavye üç yoldan da kapanmalı: ok düğmesi, dışarı dokunma, mesaj gönderme. Yazma alanı hep klavyenin üstünde kalmalı. */
+    private fun yazVeKapat(c: UiDevice, a: Oda, b: Oda, ad: String) {
+        fun yaz() {
+            c.wait(Until.findObject(By.clazz("android.widget.EditText")), 5_000).click(); bekle("$ad: klavye açıldı", 20) { klavye(c) }; Thread.sleep(1200)
+            assertNotNull("$ad: ok düğmesi görünüyor", c.wait(Until.findObject(By.desc("Klavyeyi kapat")), 5_000))
+            c.takeScreenshot(File(File(baglam.getExternalFilesDir(null), "kayit"), "yaz-$ad.png"))
+        }
+        yaz(); c.findObject(By.desc("Klavyeyi kapat")).click(); bekle("$ad: ok düğmesi klavyeyi kapattı", 15) { !klavye(c) }
+        yaz(); c.click(c.displayWidth - 12, c.displayHeight / 5); bekle("$ad: dışarı dokununca kapandı", 15) { !klavye(c) }
+        yaz(); val once = b.d().mesajlar.size
+        c.findObject(By.clazz("android.widget.EditText")).text = "selam $ad"; Thread.sleep(500); c.findObject(By.desc("Gönder")).click()
+        bekle("$ad: gönderince kapandı", 15) { !klavye(c) }; bekle("$ad: mesaj gitti") { b.d().mesajlar.size == once + 1 && a.d().mesajlar.last().metin == "selam $ad" }
+    }
+
     /** Yayınlanan uygulamanın yolu: gerçek ekranlar, gerçek ortak sunucular, gerçek ekran yakalama. */
     @Test fun b_uygulamadanUcaUca() {
         val cihaz = UiDevice.getInstance(arac); val klasor = File(baglam.getExternalFilesDir(null), "kayit").apply { mkdirs() }
@@ -137,10 +153,17 @@ class BulusmaTesti {
         assertNotNull("yüzen kameralar ana ekranda", cihaz.wait(Until.findObject(By.desc("Küçült")), 15_000)); assertNotNull("kendi kameram da yüzen pencerede", cihaz.wait(Until.findObject(By.text("Sen")), 5_000)); cek("6-yuzen")
         cihaz.findObject(By.desc("Sohbet")).click()
         assertNotNull(cihaz.wait(Until.findObject(By.text("Hazır mısın?")), 10_000)); cek("7-yuzen-sohbet")
+        yazVeKapat(cihaz, a, b, "dikey")
         cihaz.findObject(By.desc("Sohbeti kapat")).click()
         // Yatay film: paylaşım sürerken ekran dönünce görüntü de döner.
         baglam.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2500)
-        cihaz.setOrientationLeft(); bekle("ekran döndü", 40) { boy.get().first > boy.get().second }; cek("8-yuzen-yatay"); cihaz.setOrientationNatural(); cihaz.unfreezeRotation()
+        cihaz.setOrientationLeft(); bekle("ekran döndü", 40) { boy.get().first > boy.get().second }; cek("8-yuzen-yatay")
+        // Android 12 ve sonrasında Ayarlar yüzen pencereleri gizler; yatay yazma eski sürümde denenir.
+        if (Build.VERSION.SDK_INT < 31) {
+            cihaz.wait(Until.findObject(By.desc("Sohbet")), 10_000).click()
+            yazVeKapat(cihaz, a, b, "yatay"); cihaz.wait(Until.findObject(By.desc("Sohbeti kapat")), 5_000).click()
+        }
+         cihaz.setOrientationNatural(); cihaz.unfreezeRotation()
 
         a.ekraniBirak(); bekle("paylaşım bitti") { b.d().paylasan == null }
         b.kamera(false); b.isle { b.yakala(SahteEkran()) }; bekle("öbürü paylaşıyor") { a.d().paylasan != null }

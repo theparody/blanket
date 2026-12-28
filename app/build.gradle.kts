@@ -17,8 +17,8 @@ android {
         applicationId = "com.febihub.blanket"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "TURN_URL", turnDegeri("TURN_URL"))
         buildConfigField("String", "TURN_USER", turnDegeri("TURN_USER"))

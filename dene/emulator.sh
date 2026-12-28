@@ -18,6 +18,7 @@ adb uninstall $PK; adb shell settings put global animator_duration_scale 1
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell wm size 720x1560; adb shell wm density 320; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell settings put secure show_ime_with_hard_keyboard 1
 adb logcat -G 8M; adb logcat -c
 timeout 900 adb shell am instrument -w $PK.test/androidx.test.runner.AndroidJUnitRunner | tee kayit/sonuc.txt
 adb logcat -d -v time > kayit/log-tam.txt

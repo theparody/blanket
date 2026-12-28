@@ -5,8 +5,13 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PixelFormat
 import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
+import android.view.inputmethod.InputMethodManager
+import android.widget.FrameLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -32,10 +37,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -55,7 +62,9 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
     override val lifecycle: Lifecycle get() = yasam
     override val savedStateRegistry get() = kayit.savedStateRegistry
     private val pencereler = baglam.getSystemService(WindowManager::class.java)
-    private var gorunum: ComposeView? = null
+    private var gorunum: View? = null
+    private var odakYon: FocusManager? = null
+    private var sohbetAcik by mutableStateOf(false)
     private val yer = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, PASIF, PixelFormat.TRANSLUCENT,
@@ -68,11 +77,24 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
             setViewTreeLifecycleOwner(this@YuzenPencere); setViewTreeSavedStateRegistryOwner(this@YuzenPencere)
             setContent {
                 val d by oda.durum.collectAsStateWithLifecycle()
-                Tema { CompositionLocalProvider(LocalEgl provides oda.egl.eglBaseContext) { YuzenIcerik(d, ::suru, ::birak, ::odaklan, oda::mesaj) } }
+                odakYon = LocalFocusManager.current
+                Tema { CompositionLocalProvider(LocalEgl provides oda.egl.eglBaseContext) { YuzenIcerik(d, ::suru, ::birak, ::odaklan, oda::mesaj, sohbetAcik, ::yaziyor) } }
             }
         }
-        gorunum = g
-        runCatching { pencereler.addView(g, yer) }.onFailure { gorunum = null }
+        val kok = object : FrameLayout(baglam) {
+            /** Filme dokununca klavye kapanır; dokunuş filme de ulaşır. */
+            override fun dispatchTouchEvent(o: MotionEvent): Boolean {
+                if (o.actionMasked == MotionEvent.ACTION_OUTSIDE) { klavyeyiKapat(); return true }
+                return super.dispatchTouchEvent(o)
+            }
+            override fun dispatchKeyEvent(o: KeyEvent): Boolean {
+                if (o.keyCode == KeyEvent.KEYCODE_BACK && sohbetAcik) { if (o.action == KeyEvent.ACTION_UP) odaklan(false); return true }
+                return super.dispatchKeyEvent(o)
+            }
+        }
+        kok.setViewTreeLifecycleOwner(this); kok.setViewTreeSavedStateRegistryOwner(this)
+        kok.addView(g); gorunum = kok
+        runCatching { pencereler.addView(kok, yer) }.onFailure { gorunum = null }
     }
 
     private fun guncelle() { gorunum?.let { runCatching { pencereler.updateViewLayout(it, yer) } } }
@@ -94,9 +116,21 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
 
     /** Klavye yalnız sohbet açıkken gerekir; öbür zamanlarda dokunuşlar film uygulamasınındır. */
     private fun odaklan(ac: Boolean) {
-        yer.flags = if (ac) WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL else PASIF
+        if (!ac) klavyeyiKapat()
+        sohbetAcik = ac
+        yer.flags = if (ac) WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH else PASIF
         if (ac) yer.y = yer.y.coerceAtMost(80)
         guncelle()
+    }
+
+    /** Yatayda klavye ekranın çoğunu kaplar; yazarken pencere en üste çıkar. */
+    private fun yaziyor(basladi: Boolean) {
+        if (basladi && baglam.resources.configuration.screenHeightDp < 480) { yer.y = 0; guncelle() }
+    }
+
+    private fun klavyeyiKapat() {
+        odakYon?.clearFocus()
+        gorunum?.let { baglam.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
     }
 
     fun kapat() {
@@ -109,15 +143,14 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
 
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
-fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, odaklan: (Boolean) -> Unit, mesaj: (String) -> Unit, ilkSohbet: Boolean = false) {
-    var sohbet by remember { mutableStateOf(ilkSohbet) }
+fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, odaklan: (Boolean) -> Unit, mesaj: (String) -> Unit, sohbet: Boolean = false, yaziyor: (Boolean) -> Unit = {}, ilkOdak: Boolean = false) {
     var kucuk by remember { mutableStateOf(false) }
     var gorulen by remember { mutableIntStateOf(d.mesajlar.count { !it.benden }) }
     val gelen = d.mesajlar.count { !it.benden }
     val suruklenir = Modifier.pointerInput(Unit) { detectDragGestures(onDragEnd = birak) { o, m -> o.consume(); suru(m.x, m.y) } }
     if (sohbet) {
         LaunchedEffect(gelen) { gorulen = gelen }
-        Sohbet(d.mesajlar, { sohbet = false; odaklan(false) }, Modifier.size(280.dp, 300.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xF21C1F33)), suruklenir, mesaj)
+        Sohbet(d.mesajlar, { odaklan(false) }, Modifier.width(300.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xF21C1F33)), suruklenir, 300.dp, yaziyor, ilkOdak, mesaj)
         return
     }
     val rozet = (gelen - gorulen).coerceAtLeast(0)
@@ -147,7 +180,7 @@ fun YuzenIcerik(d: OdaDurumu, suru: (Float, Float) -> Unit, birak: () -> Unit, o
         }
         if (son != null && gorunen == son.no) Text("${son.ad}: ${son.metin}", Modifier.width(100.dp * sutun).padding(4.dp), style = Yazi.Etiket, maxLines = 4, overflow = TextOverflow.Ellipsis)
         Row(Modifier.width(if (sutun == 1) 100.dp else 206.dp), Arrangement.SpaceEvenly) {
-            YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", boy = 44.dp, rozet = rozet) { sohbet = true; odaklan(true) }
+            YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", boy = 44.dp, rozet = rozet) { odaklan(true) }
             YuvarlakDugme(R.drawable.i_kucult, "Küçült", boy = 44.dp) { kucuk = true }
         }
     }

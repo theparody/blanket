@@ -1,3 +1,4 @@
-- Ekranını paylaşırken yüzen pencerede artık kendi kameran da görünür; odada tek başınayken de.
+- Sohbette klavye artık kapanıyor: mesajı gönderince, filme ya da sohbet kutusuna dokununca veya yazı alanının solundaki ok düğmesiyle.
+- Yatay ekranda yazarken yüzen sohbet tek satıra iner ve klavyenin üstüne sığar.
 
 Eski sürümün üstüne kurulur. Android 8.0 ve üstü.
