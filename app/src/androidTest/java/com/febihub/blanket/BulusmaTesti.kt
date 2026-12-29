@@ -212,7 +212,7 @@ class BulusmaTesti {
         bekle("video kareleri geliyor") { vk.get() > 20 }
         bekle("video oranı doğru") { boy.get().let { it.second > 0 && kotlin.math.abs(it.first.toFloat() / it.second - 16f / 9) < 0.03f } }
         bekle("video sesi yola çıkıyor") { a.filmSesi.filmGucu > 0.02f }
-        olc("video oynarken", kam, vk)
+        olc("video oynarken", kam, vk); a.videoGit(0); Thread.sleep(1500)
         assertNotNull(cihaz.wait(Until.findObject(By.desc("Duraklat")), 10_000)); cek("11-video")
         cihaz.findObject(By.desc("Duraklat")).click(); bekle("duraklatıldı") { a.d().video?.oynuyor == false && a.filmSesi.filmGucu == 0f }
         a.videoGit(15_000); bekle("sarıldı") { (a.d().video?.konum ?: 0) in 13_000..17_000 }
