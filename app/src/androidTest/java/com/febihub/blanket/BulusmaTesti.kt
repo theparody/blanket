@@ -100,10 +100,10 @@ class BulusmaTesti {
     }
 
     /** Sürecin işlemci kullanımını günlüğe yazar; sürümler arası karşılaştırma içindir. */
-    private fun olc(ne: String) {
-        Thread.sleep(4000)
+    private fun olc(ne: String, kamera: AtomicInteger? = null, film: AtomicInteger? = null) {
+        Thread.sleep(4000); val k0 = kamera?.get() ?: 0; val f0 = film?.get() ?: 0; val b0 = System.nanoTime()
         val sonuc = List(3) { val c0 = android.os.Process.getElapsedCpuTime(); val t0 = System.nanoTime(); Thread.sleep(8000); (android.os.Process.getElapsedCpuTime() - c0) * 100_000_000L / (System.nanoTime() - t0) }
-        File(File(baglam.getExternalFilesDir(null), "kayit"), "olcum.txt").appendText("$ne: %$sonuc\n"); Log.i("BLANKET-TEST", "ölçüm $ne: $sonuc")
+        File(File(baglam.getExternalFilesDir(null), "kayit"), "olcum.txt").appendText("$ne: %$sonuc kamera=${((kamera?.get() ?: 0) - k0) * 1_000_000_000L / (System.nanoTime() - b0)}/sn film=${((film?.get() ?: 0) - f0) * 1_000_000_000L / (System.nanoTime() - b0)}/sn\n"); Log.i("BLANKET-TEST", "ölçüm $ne: $sonuc")
     }
 
     private fun klavye(c: UiDevice) = c.executeShellCommand("dumpsys input_method").contains("mInputShown=true")
@@ -187,8 +187,8 @@ class BulusmaTesti {
         fun olcek(beklenen: Double, ne: String) = bekle(ne) { a.filmKucultme { kucultme.set(it) }; Thread.sleep(200); kucultme.get() == beklenen }
         for ((kim, o) in listOf("paylaşan" to a, "izleyen" to b)) {
             o.pilTasarrufu(true); olcek(1.5, "$kim açınca küçültme"); bekle("$kim açınca gelen kare küçük") { boy.get().second in 1..860 }
-            Log.i("BLANKET-TEST", "$kim tasarruf boyu ${boy.get()}"); olc("tasarruf açık")
-            o.pilTasarrufu(false); olcek(1.0, "$kim kapatınca tam ayar"); olc("tasarruf kapalı"); Log.i("BLANKET-TEST", "$kim tam boy ${boy.get()}")
+            Log.i("BLANKET-TEST", "$kim tasarruf boyu ${boy.get()}"); olc("tasarruf açık", kam, ek)
+            o.pilTasarrufu(false); olcek(1.0, "$kim kapatınca tam ayar"); olc("tasarruf kapalı", kam, ek); Log.i("BLANKET-TEST", "$kim tam boy ${boy.get()}")
         }
         // Yatay film: paylaşım sürerken ekran dönünce görüntü de döner.
         baglam.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2500)
@@ -212,6 +212,7 @@ class BulusmaTesti {
         bekle("video kareleri geliyor") { vk.get() > 20 }
         bekle("video oranı doğru") { boy.get().let { it.second > 0 && kotlin.math.abs(it.first.toFloat() / it.second - 16f / 9) < 0.03f } }
         bekle("video sesi yola çıkıyor") { a.filmSesi.filmGucu > 0.02f }
+        olc("video oynarken", kam, vk); a.videoGit(0); Thread.sleep(1500)
         assertNotNull(cihaz.wait(Until.findObject(By.desc("Duraklat")), 10_000)); cek("11-video")
         cihaz.findObject(By.desc("Duraklat")).click(); bekle("duraklatıldı") { a.d().video?.oynuyor == false && a.filmSesi.filmGucu == 0f }
         a.videoGit(15_000); bekle("sarıldı") { (a.d().video?.konum ?: 0) in 13_000..17_000 }

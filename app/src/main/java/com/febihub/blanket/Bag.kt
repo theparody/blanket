@@ -139,18 +139,19 @@ internal class Bag(private val oda: Oda, val id: String, val ad: String) {
     fun ayarla(kisiSayisi: Int, paylasim: Boolean, sicak: Boolean, pil: Boolean) {
         if (yollar.size < 3) return
         val n = kisiSayisi.coerceAtLeast(1); val ben = oda.durum.value.paylasiyorum
-        fun uygula(i: Int, ac: Boolean, enCok: Int, bol: Double, kare: Int) {
+        fun uygula(i: Int, ac: Boolean, enCok: Int, bol: Double, kare: Int, enAz: Int? = null) {
             val yeni = listOf(ac, enCok, bol, kare)
             if (sonAyar[i] == yeni) return // aynı ayarı yeniden yazmak kodlayıcıyı boşuna yorar
             sonAyar[i] = yeni
             val g = yollar[i].sender; val p = g.parameters
             val e = p.encodings.firstOrNull() ?: return
-            e.active = ac; e.maxBitrateBps = enCok; e.scaleResolutionDownBy = bol; e.maxFramerate = kare
-            p.degradationPreference = RtpParameters.DegradationPreference.BALANCED
+            e.active = ac; e.maxBitrateBps = enCok; e.scaleResolutionDownBy = bol; e.maxFramerate = kare; e.minBitrateBps = enAz
+            // Telefon zorlanınca yüzler takılmasın, gerekirse bulanıklaşsın; filmde ikisi dengelenir.
+            p.degradationPreference = if (i == 1) RtpParameters.DegradationPreference.MAINTAIN_FRAMERATE else RtpParameters.DegradationPreference.BALANCED
             g.parameters = p
         }
         val hafif = pil || tasarruf
-        uygula(1, true, if (paylasim) (if (hafif) 130_000 else 220_000) else (1_800_000 / n).coerceIn(350_000, if (hafif) 450_000 else 900_000), 1.0, if (hafif) 10 else if (paylasim) 15 else 24)
+        uygula(1, true, if (paylasim) (if (hafif) 180_000 else 320_000) else (1_800_000 / n).coerceIn(350_000, if (hafif) 450_000 else 900_000), 1.0, if (hafif) 15 else 24, enAz = 100_000)
         uygula(2, ben, (7_000_000 / n).coerceIn(1_000_000, if (hafif) 1_500_000 else 3_500_000).coerceAtLeast(if (hafif) 0 else 1_300_000), if (hafif || sicak) 1.5 else if (n >= 3) 1.25 else 1.0, if (hafif || sicak) 24 else 30)
     }
 
