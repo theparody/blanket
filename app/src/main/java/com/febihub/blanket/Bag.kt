@@ -151,7 +151,7 @@ internal class Bag(private val oda: Oda, val id: String, val ad: String) {
             g.parameters = p
         }
         val hafif = pil || tasarruf
-        uygula(1, true, if (paylasim) (if (hafif) 180_000 else 320_000) else (1_800_000 / n).coerceIn(350_000, if (hafif) 450_000 else 900_000), 1.0, if (hafif) 15 else 24, enAz = 100_000)
+        uygula(1, true, if (paylasim) (if (hafif) 180_000 else 320_000) else (1_800_000 / n).coerceIn(350_000, if (hafif) 450_000 else 900_000), 1.0, if (hafif) 15 else 30, enAz = 100_000)
         uygula(2, ben, (7_000_000 / n).coerceIn(1_000_000, if (hafif) 1_500_000 else 3_500_000).coerceAtLeast(if (hafif) 0 else 1_300_000), if (hafif || sicak) 1.5 else if (n >= 3) 1.25 else 1.0, if (hafif || sicak) 24 else 30)
     }
 
