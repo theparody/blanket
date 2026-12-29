@@ -249,7 +249,8 @@ class Oda(
         if (akis.value.kamera && kameraBicimi() != sonBicim) kameraBicimi().let { sonBicim = it; kameraYakala?.changeCaptureFormat(it.first, it.second, it.third) }
     }
     private fun kameraBicimi() = when {
-        paylasimVar() -> Triple(320, 240, if (akis.value.pilTasarrufu) 10 else 15)
+        // Boyut küçülür, akıcılık korunur: 320x240 zaten hafiftir, kare hızını düşürmek yalnız takılma gibi görünür.
+        paylasimVar() -> Triple(320, 240, if (akis.value.pilTasarrufu) 15 else 24)
         akis.value.pilTasarrufu -> Triple(480, 360, 15)
         else -> Triple(640, 480, 24)
     }
