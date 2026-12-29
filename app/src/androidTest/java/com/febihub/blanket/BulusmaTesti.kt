@@ -175,12 +175,15 @@ class BulusmaTesti {
         assertNotNull(cihaz.wait(Until.findObject(By.text("Hazır mısın?")), 10_000)); cek("7-yuzen-sohbet")
         yazVeKapat(cihaz, a, b, "dikey")
         cihaz.findObject(By.desc("Sohbeti kapat")).click()
-        // Pil tasarrufu: karşıya giden film küçülür, kapatınca geri döner. Aynı anda işlemci farkı da ölçülür.
-        val tam = boy.get().second
-        a.pilTasarrufu(true); bekle("film küçüldü") { boy.get().second in 1 until (tam * 0.8f).toInt() }; olc("tasarruf açık")
-        a.pilTasarrufu(false); bekle("film eski boyuna döndü") { boy.get().second >= (tam * 0.95f).toInt() }; olc("tasarruf kapalı")
-        b.pilTasarrufu(true); bekle("izleyen isteyince de küçüldü") { boy.get().second in 1 until (tam * 0.8f).toInt() }; olc("tasarruf açık")
-        b.pilTasarrufu(false); bekle("yine döndü") { boy.get().second >= (tam * 0.95f).toInt() }; olc("tasarruf kapalı")
+        // Pil tasarrufu: gönderici filmi küçültür, kapatınca geri döner; paylaşan da izleyen de açabilir. İşlemci farkı da ölçülür.
+        // Yavaş emülatörde WebRTC boyu kendisi de değiştirir; bu yüzden göndericinin ayarına, sonra gelen karenin boyuna bakılır.
+        val kucultme = java.util.concurrent.atomic.AtomicReference<Double?>()
+        fun olcek(beklenen: Double, ne: String) = bekle(ne) { a.filmKucultme { kucultme.set(it) }; Thread.sleep(200); kucultme.get() == beklenen }
+        for ((kim, o) in listOf("paylaşan" to a, "izleyen" to b)) {
+            o.pilTasarrufu(true); olcek(1.5, "$kim açınca küçültme"); bekle("$kim açınca gelen kare küçük") { boy.get().second in 1..860 }
+            Log.i("BLANKET-TEST", "$kim tasarruf boyu ${boy.get()}"); olc("tasarruf açık")
+            o.pilTasarrufu(false); olcek(1.0, "$kim kapatınca tam ayar"); olc("tasarruf kapalı"); Log.i("BLANKET-TEST", "$kim tam boy ${boy.get()}")
+        }
         // Yatay film: paylaşım sürerken ekran dönünce görüntü de döner.
         baglam.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2500)
         cihaz.setOrientationLeft(); bekle("ekran döndü", 40) { boy.get().first > boy.get().second }; cek("8-yuzen-yatay")

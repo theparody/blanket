@@ -24,5 +24,6 @@ timeout 900 adb shell am instrument -w $PK.test/androidx.test.runner.AndroidJUni
 adb logcat -d -v time > kayit/log-tam.txt
 grep -E "BLANKET|AndroidRuntime|DEBUG|FATAL" kayit/log-tam.txt | tail -400 > kayit/log.txt
 adb pull /sdcard/Android/data/$PK/files/kayit kayit/ekran || true
+grep -E "boyu|tam boy" kayit/log.txt
 if grep -q "^OK (" kayit/sonuc.txt; then exit 0; fi
 tail -150 kayit/log.txt; exit 1
