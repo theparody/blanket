@@ -274,6 +274,8 @@ class Oda(
 
     fun yuzenYeri(yuz: Yer?, dugme: Yer?) = isle { if (yuz != akis.value.yuzYeri || dugme != akis.value.dugmeYeri) { akis.update { it.copy(yuzYeri = yuz, dugmeYeri = dugme) }; if (akis.value.paylasiyorum) duyur() } }
 
+    internal fun filmKucultme(yap: (Double?) -> Unit) = isle { yap(baglar.values.firstOrNull()?.filmKucultme()) }
+
     fun pilTasarrufu(ac: Boolean) = isle {
         if (ac == akis.value.pilTasarrufu) return@isle
         akis.update { it.copy(pilTasarrufu = ac) }; ayarlar.edit().putBoolean("pil", ac).apply()

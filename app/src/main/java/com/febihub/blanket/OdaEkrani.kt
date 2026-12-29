@@ -3,12 +3,14 @@ package com.febihub.blanket
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,12 +21,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -54,6 +59,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -89,6 +97,8 @@ fun OdaEkrani(d: OdaDurumu, e: Eylemler, yuzenIzinVar: Boolean = true, ilkSohbet
     var tepkiAcik by remember { mutableStateOf(ilkTepki) }
     var tepkiSayisi by remember { mutableIntStateOf(0) }
     if (!ilkTepki) LaunchedEffect(tepkiAcik, tepkiSayisi) { if (tepkiAcik) { delay(5000); tepkiAcik = false } }
+    var diger by rememberSaveable { mutableStateOf(false) }
+    var yuzler by rememberSaveable { mutableStateOf(true) }
     val tepkiSec: @Composable (Modifier) -> Unit = { m -> TepkiSecici(m) { e.tepki(it); tepkiSayisi++ } }
     var sohbet by rememberSaveable { mutableStateOf(ilkSohbet) }
     var paylasimSor by rememberSaveable { mutableStateOf(false) }
@@ -98,13 +108,14 @@ fun OdaEkrani(d: OdaDurumu, e: Eylemler, yuzenIzinVar: Boolean = true, ilkSohbet
     val rozet = if (sohbet) 0 else (gelen - gorulen).coerceAtLeast(0)
     val paylasBas = { if (d.paylasiyorum) e.paylasmayiBirak() else paylasimSor = true }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Renk.Derin)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Renk.Gece)) {
         val film = d.film
         val yatay = maxWidth > maxHeight
         if (yatay && film != null) {
-            YatayFilm(d, film, e, sohbet, rozet, { sohbet = it }, tepkiAcik, { tepkiAcik = !tepkiAcik }, tepkiSec)
-        } else Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            UstCubuk(d, e)
+            YatayFilm(d, film, e, sohbet, rozet, { sohbet = it }, yuzler, { diger = true }, tepkiSayisi, tepkiSec)
+        } else BattaniyeZemini()
+        if (!(yatay && film != null)) Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            UstCubuk(d, e) { diger = true }
             Row(Modifier.weight(1f)) {
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     if (film != null) {
@@ -117,12 +128,12 @@ fun OdaEkrani(d: OdaDurumu, e: Eylemler, yuzenIzinVar: Boolean = true, ilkSohbet
                     }
                     if (d.ekraniPaylasiyorum) PaylasimKarti(d, e, yuzenIzinVar)
                     Box(Modifier.weight(1f)) {
-                        Izgara(d, e, Modifier.fillMaxSize().padding(horizontal = 12.dp), yatay)
+                        Izgara(d, if (film != null || d.paylasiyorum) ({ tepkiAcik = !tepkiAcik }) else null, Modifier.fillMaxSize().padding(horizontal = 12.dp), yatay)
                         if (d.kisiler.isEmpty()) DavetKarti(d, e, Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 14.dp))
                         androidx.compose.animation.AnimatedVisibility(tepkiAcik, Modifier.align(Alignment.BottomCenter), fadeIn() + slideInVertically { it / 2 }, fadeOut()) { tepkiSec(Modifier) }
                         if (!sohbet && !tepkiAcik) SonMesaj(d, Modifier.align(Alignment.BottomCenter).padding(12.dp)) { sohbet = true }
                     }
-                    Dugmeler(d, e, rozet, { sohbet = !sohbet }, paylasBas, { tepkiAcik = !tepkiAcik }, Modifier.fillMaxWidth().padding(vertical = 12.dp))
+                    Dugmeler(d, e, rozet, { sohbet = !sohbet }, paylasBas, { tepkiAcik = !tepkiAcik }, Modifier.fillMaxWidth().padding(top = 34.dp, bottom = 12.dp))
                 }
                 if (yatay && sohbet) Sohbet(d.mesajlar, { sohbet = false }, Modifier.width(300.dp).fillMaxHeight().imePadding().padding(end = 12.dp).clip(RoundedCornerShape(24.dp)).background(Renk.Yuzey), yolla = e::mesaj)
             }
@@ -137,11 +148,54 @@ fun OdaEkrani(d: OdaDurumu, e: Eylemler, yuzenIzinVar: Boolean = true, ilkSohbet
         }
         TepkiYagmuru(tepkiler, Modifier.fillMaxSize())
     }
+    if (diger) DigerSayfasi(d, e, yuzler, if (d.film != null) ({ yuzler = it }) else null) { diger = false }
     if (paylasimSor) PaylasimSayfasi(yuzenIzinVar, e) { paylasimSor = false }
 }
 
+/** Giriş ekranındaki battaniye odada da ayakucunda durur; düğmeler onun üstündedir. */
 @Composable
-private fun UstCubuk(d: OdaDurumu, e: Eylemler) = Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+private fun BattaniyeZemini() {
+    val alt = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Canvas(Modifier.fillMaxSize()) {
+        val t = size.height - (alt + 100.dp).toPx(); val g = 5.dp.toPx()
+        kat(t, g, 0.5f, Color(0xFFC98472), size.height)
+        kat(t + 13.dp.toPx(), g, 1.7f, Color(0xFF94506F), size.height)
+        kat(t + 27.dp.toPx(), g, 3.0f, Color(0xFF4A3872), size.height)
+    }
+}
+
+/** Ara sıra gereken ayarlar; simge yerine yazıyla. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DigerSayfasi(d: OdaDurumu, e: Eylemler, yuzler: Boolean, yuzlerDegisti: ((Boolean) -> Unit)?, kapat: () -> Unit) = ModalBottomSheet(
+    kapat, sheetState = rememberModalBottomSheetState(true), containerColor = Renk.Yuzey, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+) { DigerIcerigi(d, e, yuzler, yuzlerDegisti, kapat) }
+
+@Composable
+fun DigerIcerigi(d: OdaDurumu, e: Eylemler, yuzler: Boolean, yuzlerDegisti: ((Boolean) -> Unit)?, kapat: () -> Unit) = Column(
+    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp).navigationBarsPadding(),
+) {
+    AyarSatiri(R.drawable.i_pil, "Pil tasarrufu", "Görüntü biraz küçülür, telefon daha az yorulur.", d.pilTasarrufu) { e.pilTasarrufu(!d.pilTasarrufu) }
+    if (yuzlerDegisti != null) AyarSatiri(R.drawable.i_pencere, "Filmde kameraları göster", "Tam ekranda izlerken kameralar kenarda durur.", yuzler) { yuzlerDegisti(!yuzler) }
+    if (d.kamera) AyarSatiri(R.drawable.i_cevir, "Kamerayı çevir", if (d.onKamera) "Arka kameraya geç." else "Ön kameraya geç.", null) { e.cevir(); kapat() }
+}
+
+@Composable
+private fun AyarSatiri(simge: Int, baslik: String, aciklama: String, acik: Boolean?, yap: () -> Unit) = Row(
+    Modifier.fillMaxWidth().dokun(yap = yap).padding(vertical = 13.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+) {
+    Simge(simge, null, 24.dp, Renk.Seftali)
+    Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Text(baslik, style = Yazi.Vurgu); Text(aciklama, style = Yazi.Kucuk, color = Renk.Soluk) }
+    if (acik != null) {
+        val yer by animateDpAsState(if (acik) 20.dp else 0.dp, label = "anahtar")
+        Box(Modifier.size(51.dp, 31.dp).clip(CircleShape).background(if (acik) Renk.Yesil else Renk.Cam).padding(2.dp).semantics { stateDescription = if (acik) "Açık" else "Kapalı" }) {
+            Box(Modifier.offset(x = yer).size(27.dp).clip(CircleShape).background(Color.White))
+        }
+    }
+}
+
+@Composable
+private fun UstCubuk(d: OdaDurumu, e: Eylemler, diger: () -> Unit) = Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
         Text(if (d.kisiler.isEmpty()) "Odan hazır" else "${d.kisiler.size + 1} kişi", style = Yazi.Vurgu)
         Text(
@@ -149,7 +203,7 @@ private fun UstCubuk(d: OdaDurumu, e: Eylemler) = Row(Modifier.fillMaxWidth().pa
             style = Yazi.Kucuk, color = Renk.Soluk, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
-    PilDugmesi(d.pilTasarrufu, 41.dp, yap = e::pilTasarrufu)
+    YuvarlakDugme(R.drawable.i_diger, "Diğer", boy = 41.dp, yap = diger)
     Row(
         Modifier.dokun("Davet gönder", yap = e::davet).clip(CircleShape).background(Renk.Cam).padding(horizontal = 16.dp, vertical = 11.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
@@ -158,7 +212,7 @@ private fun UstCubuk(d: OdaDurumu, e: Eylemler) = Row(Modifier.fillMaxWidth().pa
 
 @Composable
 private fun DavetKarti(d: OdaDurumu, e: Eylemler, modifier: Modifier) = Column(
-    modifier.widthIn(max = 420.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color(0xE61C1F33)).padding(20.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally,
+    modifier.widthIn(max = 420.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color(0xE6221D38)).padding(20.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally,
 ) {
     if (d.yalniz && !d.kurucu) Text("Bu odada kimseyi bulamadık. Kodu ve internet bağlantını kontrol et ya da arkadaşının gelmesini bekle.", style = Yazi.Kucuk, color = Renk.Soluk, textAlign = TextAlign.Center)
     else Text("Kodu gönder, gelsinler", style = Yazi.Kucuk, color = Renk.Soluk)
@@ -220,7 +274,7 @@ private fun karolar(d: OdaDurumu) = d.kisiler.map {
 } + Karo("ben", "Sen", d.kamera, d.mikrofon, d.kameram, null, true, d.onKamera)
 
 @Composable
-private fun Izgara(d: OdaDurumu, e: Eylemler, modifier: Modifier, yatay: Boolean) = BoxWithConstraints(modifier) {
+private fun Izgara(d: OdaDurumu, dokun: (() -> Unit)?, modifier: Modifier, yatay: Boolean) = BoxWithConstraints(modifier) {
     val liste = karolar(d)
     val basik = yatay || maxHeight < maxWidth * 0.75f
     val sutun = when { liste.size == 1 -> 1; basik -> if (liste.size <= 4 && maxWidth > maxHeight * 1.2f) liste.size else 3; liste.size == 2 -> 1; else -> 2 }
@@ -229,14 +283,14 @@ private fun Izgara(d: OdaDurumu, e: Eylemler, modifier: Modifier, yatay: Boolean
         val siralar = if (sutun == 2 && liste.size % 2 == 1) listOf(liste.take(1)) + liste.drop(1).chunked(2) else liste.chunked(sutun)
         siralar.forEach { sira ->
             Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-                sira.forEach { k -> androidx.compose.runtime.key(k.id) { KisiKarosu(k, Modifier.weight(1f).fillMaxHeight(), e::cevir) } }
+                sira.forEach { k -> androidx.compose.runtime.key(k.id) { KisiKarosu(k, Modifier.weight(1f).fillMaxHeight().then(if (dokun != null) Modifier.dokun("Tepki gönder", yap = dokun) else Modifier)) } }
             }
         }
     }
 }
 
 @Composable
-private fun KisiKarosu(k: Karo, modifier: Modifier, cevir: (() -> Unit)?, kose: Dp = 24.dp) = BoxWithConstraints(modifier.clip(RoundedCornerShape(kose)).background(Renk.Yuzey)) {
+private fun KisiKarosu(k: Karo, modifier: Modifier, kose: Dp = 24.dp) = BoxWithConstraints(modifier.clip(RoundedCornerShape(kose)).background(Renk.Yuzey)) {
     val kucuk = maxWidth < 130.dp || maxHeight < 100.dp
     if (k.kamera) LocalGoruntu.current(k.iz, k.ayna, true) {}
     else Harfler(if (k.benim) "Sen" else k.ad, Modifier.align(Alignment.Center), minOf(maxWidth, maxHeight, 200.dp) * 0.42f)
@@ -245,7 +299,6 @@ private fun KisiKarosu(k: Karo, modifier: Modifier, cevir: (() -> Unit)?, kose: 
         if (!k.mikrofon) Simge(R.drawable.i_mik_kapali, "Mikrofonu kapalı", if (kucuk) 13.dp else 16.dp)
         Text(if (k.bilgi != null && !kucuk) "${k.ad}: ${k.bilgi}" else k.ad, style = if (kucuk) Yazi.Etiket else Yazi.Kucuk, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    if (k.benim && k.kamera && !kucuk && cevir != null) YuvarlakDugme(R.drawable.i_cevir, "Kamerayı çevir", Modifier.align(Alignment.TopEnd).padding(10.dp), 40.dp, Color(0x66000000), yap = cevir)
 }
 
 // --- film
@@ -263,10 +316,9 @@ private fun Perde(film: Kisi, modifier: Modifier, enCok: Dp? = null, oranDegisti
 }
 
 @Composable
-private fun YatayFilm(d: OdaDurumu, film: Kisi, e: Eylemler, sohbet: Boolean, rozet: Int, sohbetAc: (Boolean) -> Unit, tepkiAcik: Boolean, tepkiAc: () -> Unit, tepkiSec: @Composable (Modifier) -> Unit) {
+private fun YatayFilm(d: OdaDurumu, film: Kisi, e: Eylemler, sohbet: Boolean, rozet: Int, sohbetAc: (Boolean) -> Unit, yuzler: Boolean, digerAc: () -> Unit, tepkiSayisi: Int, tepkiSec: @Composable (Modifier) -> Unit) {
     var kumanda by remember { mutableStateOf(true) }
-    var yuzler by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(kumanda, d.video?.oynuyor, d.konusuncaKis, film.filmSeviyesi, d.mikrofon, d.kamera, sohbet, yuzler) { if (kumanda) { delay(4500); kumanda = false } }
+    LaunchedEffect(kumanda, tepkiSayisi, d.video?.oynuyor, d.konusuncaKis, film.filmSeviyesi, d.mikrofon, d.kamera, sohbet, yuzler) { if (kumanda) { delay(4500); kumanda = false } }
     Row(Modifier.fillMaxSize().background(Color.Black)) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null) { kumanda = !kumanda }) {
             var oran by remember(film.id) { mutableFloatStateOf(16f / 9) }
@@ -281,43 +333,40 @@ private fun YatayFilm(d: OdaDurumu, film: Kisi, e: Eylemler, sohbet: Boolean, ro
             ) {
                 karolar(d).chunked(ortu.sutun).forEach { sira ->
                     Row(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
-                        sira.forEach { k -> androidx.compose.runtime.key(k.id) { KisiKarosu(k, Modifier.weight(1f).fillMaxHeight(), null, 14.dp) } }
+                        sira.forEach { k -> androidx.compose.runtime.key(k.id) { KisiKarosu(k, Modifier.weight(1f).fillMaxHeight(), 14.dp) } }
                         repeat(ortu.sutun - sira.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
             if (yuzler && ortu == null) Column(
                 Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(10.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp),
-            ) { karolar(d).forEach { k -> androidx.compose.runtime.key(k.id) { KisiKarosu(k, Modifier.size(104.dp, 78.dp), null, 16.dp) } } }
+            ) { karolar(d).forEach { k -> androidx.compose.runtime.key(k.id) { KisiKarosu(k, Modifier.size(104.dp, 78.dp), 16.dp) } } }
             if (!sohbet) SonMesaj(d, Modifier.align(Alignment.BottomStart).safeDrawingPadding().padding(12.dp)) { sohbetAc(true) }
-            androidx.compose.animation.AnimatedVisibility(kumanda && !tepkiAcik, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
+            androidx.compose.animation.AnimatedVisibility(kumanda, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
                 Column(Modifier.safeDrawingPadding().padding(bottom = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
-                film.filmSeviyesi?.let { SesSatiri(it, d, e, Modifier.width(if (d.paylasiyorum) 330.dp else 240.dp), 40.dp) }
-                d.video?.let { VideoKumandasi(it, e, Modifier.fillMaxWidth(0.7f).clip(CircleShape).background(Color(0xCC1C1F33)).padding(start = 6.dp, end = 18.dp, top = 4.dp, bottom = 4.dp)) }
+                // Ses ve tepkiler aynı dokunuşla çıkar; filmin üstünde sürekli duran tek düğme sohbettir.
+                val ses: @Composable () -> Unit = { film.filmSeviyesi?.let { SesSatiri(it, d, e, Modifier.width(if (d.paylasiyorum) 300.dp else 220.dp), 44.dp) } }
+                if (this@BoxWithConstraints.maxWidth > 660.dp) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { tepkiSec(Modifier); ses() }
+                else { tepkiSec(Modifier); ses() }
+                d.video?.let { VideoKumandasi(it, e, Modifier.fillMaxWidth(0.7f).clip(CircleShape).background(Color(0xCC221D38)).padding(start = 6.dp, end = 18.dp, top = 4.dp, bottom = 4.dp)) }
                 Row(
-                    Modifier.clip(CircleShape).background(Color(0xCC1C1F33)).padding(8.dp), Arrangement.spacedBy(8.dp),
+                    Modifier.clip(CircleShape).background(Color(0xCC221D38)).padding(8.dp), Arrangement.spacedBy(8.dp),
                 ) {
                     val b = 46.dp
                     MikKam(d, e, b)
-                    YuvarlakDugme(R.drawable.i_pencere, if (yuzler) "Kameraları gizle" else "Kameraları göster", boy = b, zemin = if (yuzler) Color.White else Renk.Cam, renk = if (yuzler) Renk.Gece else Color.White) { yuzler = !yuzler }
-                    PilDugmesi(d.pilTasarrufu, b, yap = e::pilTasarrufu)
+                    YuvarlakDugme(R.drawable.i_diger, "Diğer", boy = b, yap = digerAc)
                     YuvarlakDugme(R.drawable.i_kucult, "Tam ekrandan çık", boy = b) { e.tamEkran(false) }
                     YuvarlakDugme(R.drawable.i_ayril, "Odadan ayrıl", boy = b, zemin = Renk.Kirmizi, yap = e::ayril)
                 }
                 }
             }
-            // Küçük sohbet ve tepki düğmeleri filmde de hep elinin altında.
+            // Küçük sohbet düğmesi filmde de hep elinin altında.
             val db = dugmeOrtu?.let { filmEn * it.en } ?: 44.dp
-            Column(
+            if (!sohbet) Box(
                 if (dugmeOrtu == null) Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(14.dp)
                 else Modifier.align(Alignment.TopEnd).padding(top = (ustte + filmBoy * dugmeOrtu.y).coerceAtLeast(0.dp), end = (maxWidth - solda - filmEn * (dugmeOrtu.x + dugmeOrtu.en)).coerceAtLeast(0.dp)),
-                Arrangement.spacedBy(if (dugmeOrtu == null) 10.dp else (filmBoy * dugmeOrtu.boy - db * 2).coerceAtLeast(0.dp)), Alignment.End,
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AnimatedVisibility(tepkiAcik, enter = fadeIn(), exit = fadeOut()) { tepkiSec(Modifier) }
-                    YuvarlakDugme(R.drawable.i_tepki, "Tepki gönder", boy = db, zemin = if (dugmeOrtu == null) Color(0x991C1F33) else Color(0xFF23263A), yap = tepkiAc)
-                }
-                if (!sohbet) YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", boy = db, zemin = if (dugmeOrtu == null) Color(0x991C1F33) else Color(0xFF23263A), rozet = rozet) { sohbetAc(true) }
+                YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", boy = db, zemin = if (dugmeOrtu == null) Color(0x99221D38) else Color(0xFF23263A), rozet = rozet) { sohbetAc(true) }
             }
         }
         AnimatedVisibility(sohbet, enter = expandHorizontally(), exit = shrinkHorizontally()) {
@@ -350,14 +399,20 @@ private fun MikKam(d: OdaDurumu, e: Eylemler, boy: Dp) {
 
 @Composable
 private fun Dugmeler(d: OdaDurumu, e: Eylemler, rozet: Int, sohbet: () -> Unit, paylas: () -> Unit, tepki: () -> Unit, modifier: Modifier) = BoxWithConstraints(modifier, Alignment.Center) {
-    val boy = ((maxWidth - 24.dp - 10.dp * 5) / 6).coerceAtMost(54.dp) // altı düğme dar telefona da sığsın
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val boy = if (maxWidth < 350.dp) 46.dp else 50.dp
+    val orta = (maxWidth - 24.dp - 10.dp * 4 - boy * 4).coerceAtMost(200.dp)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         MikKam(d, e, boy)
-        YuvarlakDugme(
-            if (d.paylasiyorum) R.drawable.i_ekran_kapali else R.drawable.i_ekran, if (d.paylasiyorum) "Paylaşmayı bitir" else "Film başlat", boy = boy,
-            zemin = if (d.paylasiyorum) Renk.Yesil else Renk.Cam, acik = d.paylasan == null, yap = paylas,
-        )
-        YuvarlakDugme(R.drawable.i_tepki, "Tepki gönder", boy = boy, yap = tepki)
+        // Ortadaki büyük düğme o an yapılacak asıl iştir: film başlat, paylaşımı bitir ya da izlerken tepki ver.
+        val baskasi = d.paylasan != null
+        val ad = if (d.paylasiyorum) "Paylaşmayı bitir" else if (baskasi) "Tepki gönder" else "Film başlat"
+        Row(
+            Modifier.dokun(ad, yap = if (baskasi) tepki else paylas).size(orta, boy + 6.dp).clip(CircleShape).background(if (d.paylasiyorum) Color.White else Renk.Seftali).semantics(mergeDescendants = true) { contentDescription = ad },
+            Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+        ) {
+            Simge(if (d.paylasiyorum) R.drawable.i_ekran_kapali else if (baskasi) R.drawable.i_tepki else R.drawable.i_video, null, 19.dp, Renk.Gece)
+            Text(if (d.paylasiyorum) "Bitir" else if (baskasi) "Tepki" else if (orta >= 116.dp) "Film başlat" else "Film", style = Yazi.Kucuk.copy(fontWeight = Yazi.Vurgu.fontWeight), color = Renk.Gece, maxLines = 1)
+        }
         YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", boy = boy, rozet = rozet, yap = sohbet)
         YuvarlakDugme(R.drawable.i_ayril, "Odadan ayrıl", boy = boy, zemin = Renk.Kirmizi, yap = e::ayril)
     }

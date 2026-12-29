@@ -154,6 +154,9 @@ internal class Bag(private val oda: Oda, val id: String, val ad: String) {
         uygula(2, ben, (7_000_000 / n).coerceIn(1_000_000, if (hafif) 1_500_000 else 3_500_000).coerceAtLeast(if (hafif) 0 else 1_300_000), if (hafif || sicak) 1.5 else if (n >= 3) 1.25 else 1.0, if (hafif || sicak) 24 else 30)
     }
 
+    /** Göndericinin şu anki gerçek film küçültmesi; testler bunu okur. */
+    internal fun filmKucultme() = yollar.getOrNull(2)?.sender?.parameters?.encodings?.firstOrNull()?.scaleResolutionDownBy
+
     fun kapat() {
         bagli = false; karsiHazir = false; yollar = emptyList(); sonAyar.clear()
         if (pc != null) oda.yayimla() // arayüz görüntüyü bırakmadan iz yok edilmesin

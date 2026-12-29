@@ -106,7 +106,7 @@ fun Sohbet(mesajlar: List<Mesaj>, kapat: () -> Unit, modifier: Modifier = Modifi
 
 @Composable
 fun MesajBalonu(m: Mesaj, modifier: Modifier = Modifier, adli: Boolean = false) = Column(
-    modifier.widthIn(max = 270.dp).clip(RoundedCornerShape(20.dp)).background(if (m.benden) Renk.Seftali else Color(0xFF34384F)).padding(horizontal = 14.dp, vertical = 9.dp),
+    modifier.widthIn(max = 270.dp).clip(RoundedCornerShape(20.dp)).background(if (m.benden) Renk.Seftali else Color(0xFF3D3658)).padding(horizontal = 14.dp, vertical = 9.dp),
 ) {
     if (adli) Text(m.ad, style = Yazi.Etiket, color = Renk.Soluk)
     Text(m.metin, style = Yazi.Govde.copy(fontSize = Yazi.Kucuk.fontSize * 1.08f, lineHeight = Yazi.Kucuk.lineHeight * 1.08f), color = if (m.benden) Color(0xFF2A1420) else Color.White)

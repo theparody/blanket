@@ -145,7 +145,8 @@ class BulusmaTesti {
         val kam = kareSay(b.d().kisiler.first().kameraIzi); bekle("kamera görüntüsü geliyor") { kam.get() > 5 }
         b.mesaj("Hazır mısın?"); bekle("mesaj geldi") { a.d().mesajlar.size == 1 }; cek("3-iki-kisi")
 
-        cihaz.findObject(By.desc("Tepki gönder")).click(); cihaz.wait(Until.findObject(By.desc("Kalp")), 5_000)!!.click(); cek("3b-tepki")
+        cihaz.findObject(By.desc("Diğer")).click(); cihaz.wait(Until.findObject(By.text("Pil tasarrufu")), 5_000)!!.click(); bekle("menüden tasarruf açıldı") { a.d().pilTasarrufu }; cek("3b-diger")
+        cihaz.findObject(By.text("Pil tasarrufu")).click(); bekle("menüden kapandı") { !a.d().pilTasarrufu }; cihaz.pressBack(); Thread.sleep(1200)
         cihaz.findObject(By.desc("Film başlat")).click()
         assertNotNull(cihaz.wait(Until.findObject(By.text("Ekranı paylaş")), 10_000)); cek("4-paylasim-bilgisi")
         cihaz.findObject(By.text("Ekranı paylaş")).click()
@@ -165,22 +166,30 @@ class BulusmaTesti {
         cihaz.findObject(By.desc("Film sesi")).click(); bekle("çubuğa dokununca ortaya geldi") { a.d().filmSeviyesi in 0.4f..0.6f }
 
         cihaz.pressHome()
-        assertNotNull("yüzen kameralar ana ekranda", cihaz.wait(Until.findObject(By.desc("Tepki gönder")), 15_000)); assertNotNull("kendi kameram da yüzen pencerede", cihaz.wait(Until.findObject(By.text("Sen")), 5_000)); cek("6-yuzen")
+        assertNotNull("yüzen kameralar ana ekranda", cihaz.wait(Until.findObject(By.textContains("kameralara dokun")), 15_000)); assertNotNull("kendi kameram da yüzen pencerede", cihaz.wait(Until.findObject(By.text("Sen")), 5_000)); cek("6-yuzen")
         // Karşıya bildirilen yer, kameraların ekrandaki gerçek yeri olmalı.
         val sen = cihaz.findObject(By.text("Sen")).visibleBounds
         bekle("yüzen yer karşıya gitti") { b.d().paylasan?.let { p -> p.dugmeYeri != null && p.yuzYeri?.let { y -> sen.centerX() / ew.toFloat() in y.x..(y.x + y.en) && sen.centerY() / eh.toFloat() in y.y..(y.y + y.boy) } == true } == true }
-        cihaz.findObject(By.text("Sen")).click(); cihaz.wait(Until.findObject(By.desc("Küçült")), 5_000)!!; cek("6b-yuzen-ayar"); cihaz.findObject(By.desc("Küçült")).click()
+        cihaz.findObject(By.text("Sen")).click(); val kalp = cihaz.wait(Until.findObject(By.desc("Kalp")), 5_000)!!
+        val gt = java.util.concurrent.atomic.AtomicReference<Tepki>(); val dt = Thread { runCatching { kotlinx.coroutines.runBlocking { b.tepkiler.collect { gt.set(it) } } } }.apply { start() }; Thread.sleep(300)
+        kalp.click(); bekle("yüzen pencereden tepki gitti") { gt.get()?.tur == TepkiTuru.Kalp }; dt.interrupt(); cek("6b-yuzen-ayar")
+        if (cihaz.findObject(By.text("Küçült")) == null) { cihaz.findObject(By.text("Sen")).click(); cihaz.wait(Until.findObject(By.text("Küçült")), 5_000) }
+        assertTrue("ipucu bir kez görünür", cihaz.findObject(By.textContains("kameralara dokun")) == null)
+        cihaz.findObject(By.text("Küçült")).click()
         cihaz.wait(Until.findObject(By.desc("Kameraları göster")), 5_000)!!.click(); assertNotNull(cihaz.wait(Until.findObject(By.desc("Sohbet")), 5_000))
         cihaz.findObject(By.desc("Sohbet")).click()
         assertNotNull(cihaz.wait(Until.findObject(By.text("Hazır mısın?")), 10_000)); cek("7-yuzen-sohbet")
         yazVeKapat(cihaz, a, b, "dikey")
         cihaz.findObject(By.desc("Sohbeti kapat")).click()
-        // Pil tasarrufu: karşıya giden film küçülür, kapatınca geri döner. Aynı anda işlemci farkı da ölçülür.
-        val tam = boy.get().second
-        a.pilTasarrufu(true); bekle("film küçüldü") { boy.get().second in 1 until (tam * 0.8f).toInt() }; olc("tasarruf açık")
-        a.pilTasarrufu(false); bekle("film eski boyuna döndü") { boy.get().second >= (tam * 0.95f).toInt() }; olc("tasarruf kapalı")
-        b.pilTasarrufu(true); bekle("izleyen isteyince de küçüldü") { boy.get().second in 1 until (tam * 0.8f).toInt() }; olc("tasarruf açık")
-        b.pilTasarrufu(false); bekle("yine döndü") { boy.get().second >= (tam * 0.95f).toInt() }; olc("tasarruf kapalı")
+        // Pil tasarrufu: gönderici filmi küçültür, kapatınca geri döner; paylaşan da izleyen de açabilir. İşlemci farkı da ölçülür.
+        // Yavaş emülatörde WebRTC boyu kendisi de değiştirir; bu yüzden göndericinin ayarına, sonra gelen karenin boyuna bakılır.
+        val kucultme = java.util.concurrent.atomic.AtomicReference<Double?>()
+        fun olcek(beklenen: Double, ne: String) = bekle(ne) { a.filmKucultme { kucultme.set(it) }; Thread.sleep(200); kucultme.get() == beklenen }
+        for ((kim, o) in listOf("paylaşan" to a, "izleyen" to b)) {
+            o.pilTasarrufu(true); olcek(1.5, "$kim açınca küçültme"); bekle("$kim açınca gelen kare küçük") { boy.get().second in 1..860 }
+            Log.i("BLANKET-TEST", "$kim tasarruf boyu ${boy.get()}"); olc("tasarruf açık")
+            o.pilTasarrufu(false); olcek(1.0, "$kim kapatınca tam ayar"); olc("tasarruf kapalı"); Log.i("BLANKET-TEST", "$kim tam boy ${boy.get()}")
+        }
         // Yatay film: paylaşım sürerken ekran dönünce görüntü de döner.
         baglam.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2500)
         cihaz.setOrientationLeft(); bekle("ekran döndü", 40) { boy.get().first > boy.get().second }; cek("8-yuzen-yatay")

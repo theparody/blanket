@@ -179,7 +179,7 @@ private fun BattaniyeSahnesi(yatay: Boolean) {
     }
 }
 
-private fun DrawScope.kat(y: Float, genlik: Float, faz: Float, renk: Color, alt: Float) {
+internal fun DrawScope.kat(y: Float, genlik: Float, faz: Float, renk: Color, alt: Float) {
     fun dalga(kay: Float, kapali: Boolean) = Path().apply {
         var x = 0f
         while (x <= size.width + 12f) {

@@ -83,7 +83,7 @@ import kotlin.math.roundToInt
 object Renk {
     val Gece = Color(0xFF11142A)
     val Derin = Color(0xFF0A0B14)
-    val Yuzey = Color(0xFF1C1F33)
+    val Yuzey = Color(0xFF221D38)
     val Isik = Color(0xFFFFE3C2)
     val Seftali = Color(0xFFF2A98B)
     val Gul = Color(0xFFC76B8F)
@@ -152,12 +152,6 @@ fun YuvarlakDugme(
     ) { Text(if (rozet > 99) "99+" else "$rozet", style = Yazi.Etiket) }
 }
 
-/** Açıkken yeşil pil simgesi. */
-@Composable
-fun PilDugmesi(acik: Boolean, boy: Dp, zemin: Color = Renk.Cam, yap: (Boolean) -> Unit) = YuvarlakDugme(
-    R.drawable.i_pil, if (acik) "Pil tasarrufunu kapat" else "Pil tasarrufunu aç", boy = boy, zemin = if (acik) Renk.Yesil else zemin, renk = if (acik) Renk.Gece else Color.White,
-) { yap(!acik) }
-
 /** Kamerası kapalı kişinin yerini tutan baş harfler. */
 @Composable
 fun Harfler(ad: String, modifier: Modifier = Modifier, boy: Dp = 64.dp) {
@@ -181,7 +175,7 @@ fun FilmSesiCubugu(seviye: Float, modifier: Modifier = Modifier, boy: Dp = 44.dp
     // Bırakınca, yeni seviye karşıdan dönene kadar çubuk eski yerine sıçramasın.
     LaunchedEffect(elde, seviye) { if (elde != null) { delay(900); elde = null } }
     BoxWithConstraints(
-        modifier.height(boy).clip(CircleShape).background(Color(0x59FFFFFF).compositeOver(Color(0xCC1C1F33)))
+        modifier.height(boy).clip(CircleShape).background(Color(0x59FFFFFF).compositeOver(Color(0xCC221D38)))
             .semantics(mergeDescendants = true) {
                 contentDescription = "Film sesi"
                 progressBarRangeInfo = ProgressBarRangeInfo(v, 0f..1f)

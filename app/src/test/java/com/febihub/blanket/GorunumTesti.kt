@@ -89,21 +89,24 @@ class GorunumTesti {
     @Test @Config(qualifiers = YATAY) fun yatayYalniz() = cek("16-oda-yalniz-yatay") { OdaEkrani(oda, e) }
 
     /** Yüzen pencerelerin gerçekteki gibi yerleşimi. */
-    @Composable private fun yuzenSahne(d: OdaDurumu, ayar: Boolean = false, tepki: Boolean = false, sohbet: Boolean = false) = Box(Modifier.fillMaxSize().background(Color(0xFF22384A))) {
-        Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { YuzenKameralar(d, false, {}, { _, _ -> }, {}, {}, kotlinx.coroutines.flow.flowOf(Tepki("1", "a", "Songül", TepkiTuru.Gulme)), ayar) }
-        if (!sohbet) Box(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 72.dp)) { YuzenDugmeler(d, {}, { _, _ -> }, {}, {}, tepki) }
+    @Composable private fun yuzenSahne(d: OdaDurumu, ayar: Boolean = false, ipucu: Boolean = false, sohbet: Boolean = false) = Box(Modifier.fillMaxSize().background(Color(0xFF22384A))) {
+        Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { YuzenKameralar(d, false, {}, { _, _ -> }, {}, {}, kotlinx.coroutines.flow.flowOf(Tepki("1", "a", "Songül", TepkiTuru.Gulme)), ayar, ipucu = ipucu) }
+        if (!sohbet) Box(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 72.dp)) { YuzenDugmeler(d, {}, { _, _ -> }, {}) }
         else Box(Modifier.align(Alignment.TopEnd).padding(end = 124.dp)) { YuzenSohbet(d, {}, { _, _ -> }, {}, {}, {}, true) }
     }
     private val ikili = oda.copy(paylasiyorum = true, kisiler = listOf(songul), mesajlar = m)
     @Test fun yuzen() = cek("13-yuzen") { yuzenSahne(ikili.copy(kisiler = listOf(songul, emre)), ayar = true) }
-    @Test @Config(qualifiers = YATAY) fun yuzenYatay() = cek("19-yuzen-yatay") { yuzenSahne(ikili) }
-    @Test @Config(qualifiers = YATAY) fun yuzenYatayAyar() = cek("27-yuzen-yatay-ayar") { yuzenSahne(ikili, ayar = true, tepki = true) }
+    @Test @Config(qualifiers = YATAY) fun yuzenYatay() = cek("19-yuzen-yatay") { yuzenSahne(ikili, ipucu = true) }
+    @Test fun diger() = cek("29-diger") { Box(Modifier.background(Renk.Yuzey).padding(top = 30.dp)) { DigerIcerigi(filmli.copy(pilTasarrufu = true), e, true, {}, {}) } }
+    @Test @Config(qualifiers = "w320dp-h568dp-320dpi") fun odaKucuk() = cek("30-oda-kucuk") { OdaEkrani(oda.copy(kisiler = listOf(songul)), e) }
+    @Test fun ikiKisi() = cek("31-oda-iki") { OdaEkrani(oda.copy(kisiler = listOf(songul)), e) }
+    @Test @Config(qualifiers = YATAY) fun yuzenYatayAyar() = cek("27-yuzen-yatay-ayar") { yuzenSahne(ikili, ayar = true) }
     @Test @Config(qualifiers = YATAY) fun yuzenYatayAlti() = cek("20-yuzen-yatay-alti") { yuzenSahne(ikili.copy(kisiler = List(5) { songul.copy(id = "$it") })) }
     @Test @Config(qualifiers = YATAY) fun yuzenYazarken() = cek("18-yuzen-yatay-yazarken") { yuzenSahne(ikili, sohbet = true) }
 
     /** İzleyenin kareleri, paylaşılan görüntüdeki yüzen kareleri (kırmızı) tamamen örtmeli. */
     @Test @Config(qualifiers = YATAY) fun izleyenOrter() {
-        val yuz = Yer(0.862f, 0.04f, 0.122f, 0.418f); val dug = Yer(0.93f, 0.55f, 0.052f, 0.25f)
+        val yuz = Yer(0.862f, 0.04f, 0.122f, 0.418f); val dug = Yer(0.93f, 0.7f, 0.052f, 0.1127f)
         kural.mainClock.autoAdvance = false
         kural.setContent {
             Tema {
@@ -113,7 +116,7 @@ class GorunumTesti {
                         drawRect(if (doldur) Color(0xFF3C4A6B) else Color(0xFF1E5A3A))
                         if (!doldur) {
                             drawRoundRect(Color.Red, Offset(size.width * yuz.x, size.height * yuz.y), androidx.compose.ui.geometry.Size(size.width * yuz.en, size.height * yuz.boy), androidx.compose.ui.geometry.CornerRadius(40f))
-                            for (i in 0..1) drawCircle(Color.Red, size.width * dug.en / 2, Offset(size.width * (dug.x + dug.en / 2), size.height * (if (i == 0) dug.y else dug.y + dug.boy) + (if (i == 0) 1 else -1) * size.width * dug.en / 2))
+                            for (i in 0..0) drawCircle(Color.Red, size.width * dug.en / 2, Offset(size.width * (dug.x + dug.en / 2), size.height * (if (i == 0) dug.y else dug.y + dug.boy) + (if (i == 0) 1 else -1) * size.width * dug.en / 2))
                         }
                     }
                 }) { OdaEkrani(filmli.copy(kisiler = listOf(songul.copy(paylasiyor = true, filmSeviyesi = 0.5f, yuzYeri = yuz, dugmeYeri = dug))), e) }
