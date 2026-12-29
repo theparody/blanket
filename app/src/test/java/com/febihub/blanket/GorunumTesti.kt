@@ -99,6 +99,7 @@ class GorunumTesti {
     @Test @Config(qualifiers = YATAY) fun yuzenYatay() = cek("19-yuzen-yatay") { yuzenSahne(ikili, ipucu = true) }
     @Test fun diger() = cek("29-diger") { Box(Modifier.background(Renk.Yuzey).padding(top = 30.dp)) { DigerIcerigi(filmli.copy(pilTasarrufu = true), e, true, {}, {}) } }
     @Test @Config(qualifiers = "w320dp-h568dp-320dpi") fun odaKucuk() = cek("30-oda-kucuk") { OdaEkrani(oda.copy(kisiler = listOf(songul)), e) }
+    @Test @Config(qualifiers = "w360dp-h780dp-480dpi") fun ikiKisiDar() = cek("32-oda-360") { OdaEkrani(oda.copy(kisiler = listOf(songul)), e) }
     @Test fun ikiKisi() = cek("31-oda-iki") { OdaEkrani(oda.copy(kisiler = listOf(songul)), e) }
     @Test @Config(qualifiers = YATAY) fun yuzenYatayAyar() = cek("27-yuzen-yatay-ayar") { yuzenSahne(ikili, ayar = true) }
     @Test @Config(qualifiers = YATAY) fun yuzenYatayAlti() = cek("20-yuzen-yatay-alti") { yuzenSahne(ikili.copy(kisiler = List(5) { songul.copy(id = "$it") })) }
