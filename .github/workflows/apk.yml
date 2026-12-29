@@ -23,8 +23,18 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with: { path: ~/.m2/repository, key: robolectric-4.14.1-sdk34 }
       - name: Denetle ve derle
-        run: ./gradlew --no-daemon :app:lintRelease :app:testDebugUnitTest :app:assembleRelease
+        run: |
+          # Robolectric kendi dosyalarını testler çalışırken indirir; sunucu ara sıra geri çevirir. Yalnız o durumda yeniden denenir.
+          for i in 1 2 3 4; do
+            ./gradlew --no-daemon :app:lintRelease :app:testDebugUnitTest :app:assembleRelease 2>&1 | tee cikti.txt
+            [ "${PIPESTATUS[0]}" = 0 ] && exit 0
+            grep -q MavenArtifactFetcher cikti.txt || exit 1
+            echo "Test kitaplığı indirilemedi, bekleniyor ($i)"; sleep 60
+          done
+          exit 1
       - name: APK'yı adlandır ve imzayı denetle
         run: |
           S=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts); A="Blanket-$S.apk"; cp app/build/outputs/apk/release/app-release.apk "$A"

@@ -106,6 +106,16 @@ class BulusmaTesti {
         File(File(baglam.getExternalFilesDir(null), "kayit"), "olcum.txt").appendText("$ne: %$sonuc kamera=${((kamera?.get() ?: 0) - k0) * 1_000_000_000L / (System.nanoTime() - b0)}/sn film=${((film?.get() ?: 0) - f0) * 1_000_000_000L / (System.nanoTime() - b0)}/sn\n"); Log.i("BLANKET-TEST", "ölçüm $ne: $sonuc")
     }
 
+    /** Yüzen kameralara dokunup açılan düğmelerden birini bulur; düğmeler birkaç saniyede saklandığı için gerekirse yeniden dokunur. */
+    private fun yuzenAc(c: UiDevice, ad: String): androidx.test.uiautomator.UiObject2 {
+        repeat(6) {
+            c.findObject(By.desc(ad))?.let { return it }
+            runCatching { c.wait(Until.findObject(By.text("Sen")), 5_000)?.click() }
+            c.wait(Until.findObject(By.desc(ad)), 2_500)?.let { return it }
+        }
+        throw AssertionError("yüzen düğme yok: $ad")
+    }
+
     private fun klavye(c: UiDevice) = c.executeShellCommand("dumpsys input_method").contains("mInputShown=true")
 
     /** Klavye üç yoldan da kapanmalı: ok düğmesi, dışarı dokunma, mesaj gönderme. Yazma alanı hep klavyenin üstünde kalmalı. */
@@ -169,15 +179,22 @@ class BulusmaTesti {
         assertNotNull("yüzen kameralar ana ekranda", cihaz.wait(Until.findObject(By.textContains("kameralara dokun")), 15_000)); assertNotNull("kendi kameram da yüzen pencerede", cihaz.wait(Until.findObject(By.text("Sen")), 5_000)); cek("6-yuzen")
         // Karşıya bildirilen yer, kameraların ekrandaki gerçek yeri olmalı.
         val sen = cihaz.findObject(By.text("Sen")).visibleBounds
-        bekle("yüzen yer karşıya gitti") { b.d().paylasan?.let { p -> p.dugmeYeri != null && p.yuzYeri?.let { y -> sen.centerX() / ew.toFloat() in y.x..(y.x + y.en) && sen.centerY() / eh.toFloat() in y.y..(y.y + y.boy) } == true } == true }
+        bekle("yüzen yer karşıya gitti") { b.d().paylasan?.let { p -> p.dugmeYeri == null && p.yuzYeri?.let { y -> sen.centerX() / ew.toFloat() in y.x..(y.x + y.en) && sen.centerY() / eh.toFloat() in y.y..(y.y + y.boy) } == true } == true }
         cihaz.findObject(By.text("Sen")).click(); val kalp = cihaz.wait(Until.findObject(By.desc("Kalp")), 5_000)!!
         val gt = java.util.concurrent.atomic.AtomicReference<Tepki>(); val dt = Thread { runCatching { kotlinx.coroutines.runBlocking { b.tepkiler.collect { gt.set(it) } } } }.apply { start() }; Thread.sleep(300)
         kalp.click(); bekle("yüzen pencereden tepki gitti") { gt.get()?.tur == TepkiTuru.Kalp }; dt.interrupt(); cek("6b-yuzen-ayar")
-        if (cihaz.findObject(By.text("Küçült")) == null) { cihaz.findObject(By.text("Sen")).click(); cihaz.wait(Until.findObject(By.text("Küçült")), 5_000) }
+        // Mikrofon ve kamera Blanket'e dönmeden açılıp kapanır, karşı taraf da görür.
+        yuzenAc(cihaz, "Mikrofonu kapat").click(); bekle("mikrofon kapandı") { !a.d().mikrofon && b.d().kisiler.first().mikrofon.not() }
+        yuzenAc(cihaz, "Mikrofonu aç").click(); bekle("mikrofon açıldı") { a.d().mikrofon && b.d().kisiler.first().mikrofon }
+        yuzenAc(cihaz, "Kamerayı kapat").click(); bekle("kamera kapandı") { !b.d().kisiler.first().kamera }; cek("6c-kamera-kapali")
+        yuzenAc(cihaz, "Kamerayı aç").click(); bekle("kamera açıldı") { b.d().kisiler.first().kamera }
+        val k1 = kam.get(); bekle("arka planda açılan kamera görüntü veriyor") { kam.get() > k1 + 5 }
+        // Sohbet düğmesi yalnız okunmamış mesaj varken filmin üstüne çıkar.
+        assertTrue("mesaj yokken düğme yok", b.d().paylasan?.dugmeYeri == null)
+        b.mesaj("Yan yana mıyız?"); bekle("mesaj gelince düğme çıktı") { b.d().paylasan?.dugmeYeri != null }; cek("6d-yuzen-mesaj")
         assertTrue("ipucu bir kez görünür", cihaz.findObject(By.textContains("kameralara dokun")) == null)
-        cihaz.findObject(By.text("Küçült")).click()
-        cihaz.wait(Until.findObject(By.desc("Kameraları göster")), 5_000)!!.click(); assertNotNull(cihaz.wait(Until.findObject(By.desc("Sohbet")), 5_000))
-        cihaz.findObject(By.desc("Sohbet")).click()
+        yuzenAc(cihaz, "Küçült").click()
+        cihaz.wait(Until.findObject(By.desc("Kameraları göster")), 5_000)!!.click(); yuzenAc(cihaz, "Sohbet").click()
         assertNotNull(cihaz.wait(Until.findObject(By.text("Hazır mısın?")), 10_000)); cek("7-yuzen-sohbet")
         yazVeKapat(cihaz, a, b, "dikey")
         cihaz.findObject(By.desc("Sohbeti kapat")).click()
@@ -197,7 +214,7 @@ class BulusmaTesti {
             bekle("dönünce yer güncellendi") { b.d().paylasan?.yuzYeri?.let { y -> s2.centerX() / cihaz.displayWidth.toFloat() in y.x..(y.x + y.en) && s2.centerY() / cihaz.displayHeight.toFloat() in y.y..(y.y + y.boy) } == true } }
         // Android 12 ve sonrasında Ayarlar yüzen pencereleri gizler; yatay yazma eski sürümde denenir.
         if (Build.VERSION.SDK_INT < 31) {
-            cihaz.wait(Until.findObject(By.desc("Sohbet")), 10_000).click()
+            yuzenAc(cihaz, "Sohbet").click()
             yazVeKapat(cihaz, a, b, "yatay"); cihaz.wait(Until.findObject(By.desc("Sohbeti kapat")), 5_000).click()
         }
          cihaz.setOrientationNatural(); cihaz.unfreezeRotation()

@@ -17,8 +17,8 @@ android {
         applicationId = "com.febihub.blanket"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.3.1"
+        versionCode = 12
+        versionName = "1.3.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "TURN_URL", turnDegeri("TURN_URL"))
         buildConfigField("String", "TURN_USER", turnDegeri("TURN_USER"))
@@ -51,7 +51,7 @@ android {
     }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
     testOptions.unitTests.isIncludeAndroidResources = true
-    testOptions.unitTests.all { it.systemProperty("roborazzi.test.record", "true"); it.maxHeapSize = "2g" }
+    testOptions.unitTests.all { it.systemProperty("roborazzi.test.record", "true"); it.systemProperty("robolectric.dependency.repo.id", "google-maven-central"); it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"); it.maxHeapSize = "2g" }
     lint { abortOnError = true; disable += setOf("OldTargetApi", "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable") }
 }
 
