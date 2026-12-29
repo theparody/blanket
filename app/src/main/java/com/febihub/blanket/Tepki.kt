@@ -43,7 +43,7 @@ data class Tepki(val no: String, val kim: String, val ad: String, val tur: Tepki
 
 @Composable
 fun TepkiSecici(modifier: Modifier = Modifier, boy: Dp = 48.dp, sec: (TepkiTuru) -> Unit) =
-    Row(modifier.clip(CircleShape).background(Color(0xF21C1F33)).padding(6.dp), Arrangement.spacedBy(4.dp)) {
+    Row(modifier.clip(CircleShape).background(Color(0xF2221D38)).padding(6.dp), Arrangement.spacedBy(4.dp)) {
         TepkiTuru.entries.forEach { t ->
             Image(painterResource(t.simge), t.ad, Modifier.dokun(t.ad) { sec(t) }.size(boy).padding(boy * 0.12f))
         }

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +60,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.animation.doOnEnd
@@ -89,6 +91,10 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
     private var kucuk by mutableStateOf(false)
     private var sohbetAcik by mutableStateOf(false)
     /** Pencerelerin içindeki asıl alanlar ve sütun sayısı; ekrandaki yer bildirirken hesaplanır. */
+    private val ayarlar = baglam.getSharedPreferences("blanket", Context.MODE_PRIVATE)
+    /** Kameralara dokunulabildiği yalnız ilk seferde söylenir. */
+    private var ipucu by mutableStateOf(!ayarlar.getBoolean("ipucu_kamera", false))
+    private fun ipucuBitti() { if (ipucu) { ipucu = false; ayarlar.edit().putBoolean("ipucu_kamera", true).apply() } }
     private var yuz: Pair<Rect, Int>? = null
     private var dugme: Pair<Rect, Int>? = null
     private val ana = Handler(Looper.getMainLooper())
@@ -100,12 +106,12 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
     private val kameralar = Parca(Gravity.TOP, px(12), { px(12) }) {
         val d by oda.durum.collectAsStateWithLifecycle()
         // Dikey ekranda sohbetle kameralar yan yana sığmaz.
-        if (!(sohbetAcik && LocalConfiguration.current.screenHeightDp >= 480)) YuzenKameralar(d, kucuk, { kucuk = it }, it::suru, it::birak, oda::filmSesi, oda.tepkiler, pil = oda::pilTasarrufu) { r, sutun -> yuz = r to sutun; bildir() }
+        if (!(sohbetAcik && LocalConfiguration.current.screenHeightDp >= 480)) YuzenKameralar(d, kucuk, { kucuk = it }, it::suru, it::birak, oda::filmSesi, oda.tepkiler, tepki = oda::tepki, ipucu = ipucu, ipucuBitti = ::ipucuBitti) { r, sutun -> yuz = r to sutun; bildir() }
         else SideEffect { yuz = null; bildir() }
     }
     private val dugmeler = Parca(Gravity.BOTTOM, px(12), { px(if (alcak) 44 else 72) }) {
         val d by oda.durum.collectAsStateWithLifecycle()
-        if (!kucuk && !sohbetAcik) YuzenDugmeler(d, { sohbetAc(true) }, it::suru, it::birak, oda::tepki) { r -> dugme = r to 1; bildir() }
+        if (!kucuk && !sohbetAcik) YuzenDugmeler(d, { sohbetAc(true) }, it::suru, it::birak) { r -> dugme = r to 1; bildir() }
         else SideEffect { dugme = null; bildir() }
     }
     private var sohbet: Parca? = null
@@ -210,15 +216,17 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
 
 private fun Modifier.suruklenir(suru: (Float, Float) -> Unit, birak: () -> Unit) = pointerInput(Unit) { detectDragGestures(onDragEnd = birak) { o, m -> o.consume(); suru(m.x, m.y) } }
 
-/** Kameralar panelsiz durur. Dokununca film sesi ve küçültme düğmesi birkaç saniye yanlarında belirir. */
+/** Kameralar panelsiz durur. Dokununca film sesi, tepkiler ve küçültme birkaç saniye yanlarında belirir. */
 @Composable
-fun YuzenKameralar(d: OdaDurumu, kucuk: Boolean, kucult: (Boolean) -> Unit, suru: (Float, Float) -> Unit, birak: () -> Unit, filmSesi: (Float) -> Unit, tepkiler: Flow<Tepki> = emptyFlow(), ilkAyar: Boolean = false, pil: (Boolean) -> Unit = {}, yerlesti: (Rect, Int) -> Unit = { _, _ -> }) {
+fun YuzenKameralar(d: OdaDurumu, kucuk: Boolean, kucult: (Boolean) -> Unit, suru: (Float, Float) -> Unit, birak: () -> Unit, filmSesi: (Float) -> Unit, tepkiler: Flow<Tepki> = emptyFlow(), ilkAyar: Boolean = false, tepki: (TepkiTuru) -> Unit = {}, ipucu: Boolean = false, ipucuBitti: () -> Unit = {}, yerlesti: (Rect, Int) -> Unit = { _, _ -> }) {
     if (kucuk) {
-        Box(Modifier.suruklenir(suru, birak).onGloballyPositioned { yerlesti(it.boundsInWindow(), 1) }) { YuvarlakDugme(R.drawable.i_kamera, "Kameraları göster", boy = 44.dp, zemin = Color(0x991C1F33)) { kucult(false) } }
+        Box(Modifier.suruklenir(suru, birak).onGloballyPositioned { yerlesti(it.boundsInWindow(), 1) }) { YuvarlakDugme(R.drawable.i_kamera, "Kameraları göster", boy = 44.dp, zemin = Color(0x99221D38)) { kucult(false) } }
         return
     }
     var ayar by remember { mutableStateOf(ilkAyar) }
-    if (!ilkAyar) LaunchedEffect(ayar, d.filmSeviyesi, d.pilTasarrufu) { if (ayar) { delay(4500); ayar = false } }
+    var sayi by remember { mutableIntStateOf(0) }
+    if (ipucu) LaunchedEffect(Unit) { delay(9000); ipucuBitti() }
+    if (!ilkAyar) LaunchedEffect(ayar, d.filmSeviyesi, sayi) { if (ayar) { delay(4500); ayar = false } }
     // Kişinin son tepkisi kendi karesinde görünür.
     val sonTepki = remember { mutableStateMapOf<String, Tepki>() }
     LaunchedEffect(tepkiler) { tepkiler.collect { t -> sonTepki[t.kim] = t; launch { delay(2600); if (sonTepki[t.kim] == t) sonTepki.remove(t.kim) } } }
@@ -227,21 +235,22 @@ fun YuzenKameralar(d: OdaDurumu, kucuk: Boolean, kucult: (Boolean) -> Unit, suru
     val alcak = LocalConfiguration.current.screenHeightDp < 480
     val sutun = if (yuzler.size <= (if (alcak) 2 else 3)) 1 else if (yuzler.size <= 4 || !alcak) 2 else 3
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AnimatedVisibility(ipucu && !ayar, enter = fadeIn(), exit = fadeOut()) {
+            Text("Ses ve tepki için kameralara dokun", Modifier.width(150.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(horizontal = 14.dp, vertical = 10.dp), Renk.Gece, style = Yazi.Kucuk.copy(fontWeight = FontWeight.SemiBold))
+        }
         AnimatedVisibility(ayar, enter = fadeIn(), exit = fadeOut()) {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (d.filmSesiVar) FilmSesiCubugu(d.filmSeviyesi, Modifier.width(150.dp), 40.dp, filmSesi)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PilDugmesi(d.pilTasarrufu, 40.dp, Color(0xCC1C1F33), pil)
-                    YuvarlakDugme(R.drawable.i_kucult, "Küçült", boy = 40.dp, zemin = Color(0xCC1C1F33)) { kucult(true) }
-                }
+                if (d.filmSesiVar) FilmSesiCubugu(d.filmSeviyesi, Modifier.width(196.dp), 40.dp, filmSesi)
+                TepkiSecici(boy = 43.dp) { tepki(it); sayi++ }
+                Text("Küçült", Modifier.dokun("Küçült") { kucult(true) }.clip(CircleShape).background(Color(0xE6221D38)).padding(horizontal = 16.dp, vertical = 10.dp), style = Yazi.Kucuk)
             }
         }
-        Column(Modifier.suruklenir(suru, birak).dokun("Kameralar") { ayar = !ayar }.onGloballyPositioned { yerlesti(it.boundsInWindow(), sutun) }, Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.suruklenir(suru, birak).dokun("Kameralar") { ayar = !ayar; ipucuBitti() }.onGloballyPositioned { yerlesti(it.boundsInWindow(), sutun) }, Arrangement.spacedBy(8.dp)) {
             yuzler.chunked(sutun).forEach { sira ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     sira.forEach { k ->
                         key(k.id) {
-                            Box(Modifier.size(104.dp, 78.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF2A2E47)), Alignment.Center) {
+                            Box(Modifier.size(104.dp, 78.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF2C2646)), Alignment.Center) {
                                 if (k.kamera && k.bagli) LocalGoruntu.current(k.kameraIzi, k.id == "ben" && d.onKamera, true) {} else Harfler(k.ad, boy = 40.dp)
                                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(30.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))))
                                 Row(Modifier.align(Alignment.BottomStart).padding(8.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
@@ -260,26 +269,21 @@ fun YuzenKameralar(d: OdaDurumu, kucuk: Boolean, kucult: (Boolean) -> Unit, suru
 }
 
 @Composable
-fun YuzenDugmeler(d: OdaDurumu, sohbetAc: () -> Unit, suru: (Float, Float) -> Unit, birak: () -> Unit, tepki: (TepkiTuru) -> Unit, ilkTepki: Boolean = false, yerlesti: (Rect) -> Unit = {}) {
+fun YuzenDugmeler(d: OdaDurumu, sohbetAc: () -> Unit, suru: (Float, Float) -> Unit, birak: () -> Unit, yerlesti: (Rect) -> Unit = {}) {
     val gelen = d.mesajlar.count { !it.benden }
     // Sohbet kapanınca bu içerik yeniden kurulur; o ana dek gelenler görülmüş sayılır.
     val gorulen by remember { mutableIntStateOf(gelen) }
     val son = d.mesajlar.lastOrNull { !it.benden }
     var gorunen by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(son?.no) { if (son != null && gelen > gorulen) { gorunen = son.no; delay(5000); gorunen = null } }
-    var tepkiAcik by remember { mutableStateOf(ilkTepki) }
-    var sayi by remember { mutableIntStateOf(0) }
-    if (!ilkTepki) LaunchedEffect(tepkiAcik, sayi) { if (tepkiAcik) { delay(5000); tepkiAcik = false } }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-        if (tepkiAcik) TepkiSecici(boy = 44.dp) { tepki(it); sayi++ }
-        else if (son != null && gorunen == son.no) MesajBalonu(son, Modifier.dokun("Sohbeti aç", yap = sohbetAc), adli = true)
-        Column(Modifier.suruklenir(suru, birak).onGloballyPositioned { yerlesti(it.boundsInWindow()) }, Arrangement.spacedBy(10.dp)) {
-            YuvarlakDugme(R.drawable.i_tepki, "Tepki gönder", boy = 44.dp, zemin = Color(0x991C1F33)) { tepkiAcik = !tepkiAcik }
-            YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", boy = 44.dp, zemin = Color(0x991C1F33), rozet = (gelen - gorulen).coerceAtLeast(0), yap = sohbetAc)
+        if (son != null && gorunen == son.no) MesajBalonu(son, Modifier.dokun("Sohbeti aç", yap = sohbetAc), adli = true)
+        Box(Modifier.suruklenir(suru, birak).onGloballyPositioned { yerlesti(it.boundsInWindow()) }) {
+            YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", boy = 44.dp, zemin = Color(0x99221D38), rozet = (gelen - gorulen).coerceAtLeast(0), yap = sohbetAc)
         }
     }
 }
 
 @Composable
 fun YuzenSohbet(d: OdaDurumu, kapat: () -> Unit, suru: (Float, Float) -> Unit, birak: () -> Unit, yaziyor: (Boolean) -> Unit, mesaj: (String) -> Unit, ilkOdak: Boolean = false) =
-    Sohbet(d.mesajlar, kapat, Modifier.width(300.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xF21C1F33)), Modifier.suruklenir(suru, birak), 300.dp, yaziyor, ilkOdak, mesaj)
+    Sohbet(d.mesajlar, kapat, Modifier.width(300.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xF2221D38)), Modifier.suruklenir(suru, birak), 300.dp, yaziyor, ilkOdak, mesaj)

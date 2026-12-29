@@ -145,7 +145,8 @@ class BulusmaTesti {
         val kam = kareSay(b.d().kisiler.first().kameraIzi); bekle("kamera görüntüsü geliyor") { kam.get() > 5 }
         b.mesaj("Hazır mısın?"); bekle("mesaj geldi") { a.d().mesajlar.size == 1 }; cek("3-iki-kisi")
 
-        cihaz.findObject(By.desc("Tepki gönder")).click(); cihaz.wait(Until.findObject(By.desc("Kalp")), 5_000)!!.click(); cek("3b-tepki")
+        cihaz.findObject(By.desc("Diğer")).click(); cihaz.wait(Until.findObject(By.text("Pil tasarrufu")), 5_000)!!.click(); bekle("menüden tasarruf açıldı") { a.d().pilTasarrufu }; cek("3b-diger")
+        cihaz.findObject(By.text("Pil tasarrufu")).click(); bekle("menüden kapandı") { !a.d().pilTasarrufu }; cihaz.pressBack(); Thread.sleep(1200)
         cihaz.findObject(By.desc("Film başlat")).click()
         assertNotNull(cihaz.wait(Until.findObject(By.text("Ekranı paylaş")), 10_000)); cek("4-paylasim-bilgisi")
         cihaz.findObject(By.text("Ekranı paylaş")).click()
@@ -165,11 +166,16 @@ class BulusmaTesti {
         cihaz.findObject(By.desc("Film sesi")).click(); bekle("çubuğa dokununca ortaya geldi") { a.d().filmSeviyesi in 0.4f..0.6f }
 
         cihaz.pressHome()
-        assertNotNull("yüzen kameralar ana ekranda", cihaz.wait(Until.findObject(By.desc("Tepki gönder")), 15_000)); assertNotNull("kendi kameram da yüzen pencerede", cihaz.wait(Until.findObject(By.text("Sen")), 5_000)); cek("6-yuzen")
+        assertNotNull("yüzen kameralar ana ekranda", cihaz.wait(Until.findObject(By.textContains("kameralara dokun")), 15_000)); assertNotNull("kendi kameram da yüzen pencerede", cihaz.wait(Until.findObject(By.text("Sen")), 5_000)); cek("6-yuzen")
         // Karşıya bildirilen yer, kameraların ekrandaki gerçek yeri olmalı.
         val sen = cihaz.findObject(By.text("Sen")).visibleBounds
         bekle("yüzen yer karşıya gitti") { b.d().paylasan?.let { p -> p.dugmeYeri != null && p.yuzYeri?.let { y -> sen.centerX() / ew.toFloat() in y.x..(y.x + y.en) && sen.centerY() / eh.toFloat() in y.y..(y.y + y.boy) } == true } == true }
-        cihaz.findObject(By.text("Sen")).click(); cihaz.wait(Until.findObject(By.desc("Küçült")), 5_000)!!; cek("6b-yuzen-ayar"); cihaz.findObject(By.desc("Küçült")).click()
+        cihaz.findObject(By.text("Sen")).click(); val kalp = cihaz.wait(Until.findObject(By.desc("Kalp")), 5_000)!!
+        val gt = java.util.concurrent.atomic.AtomicReference<Tepki>(); val dt = Thread { runCatching { kotlinx.coroutines.runBlocking { b.tepkiler.collect { gt.set(it) } } } }.apply { start() }; Thread.sleep(300)
+        kalp.click(); bekle("yüzen pencereden tepki gitti") { gt.get()?.tur == TepkiTuru.Kalp }; dt.interrupt(); cek("6b-yuzen-ayar")
+        if (cihaz.findObject(By.text("Küçült")) == null) { cihaz.findObject(By.text("Sen")).click(); cihaz.wait(Until.findObject(By.text("Küçült")), 5_000) }
+        assertTrue("ipucu bir kez görünür", cihaz.findObject(By.textContains("kameralara dokun")) == null)
+        cihaz.findObject(By.text("Küçült")).click()
         cihaz.wait(Until.findObject(By.desc("Kameraları göster")), 5_000)!!.click(); assertNotNull(cihaz.wait(Until.findObject(By.desc("Sohbet")), 5_000))
         cihaz.findObject(By.desc("Sohbet")).click()
         assertNotNull(cihaz.wait(Until.findObject(By.text("Hazır mısın?")), 10_000)); cek("7-yuzen-sohbet")
