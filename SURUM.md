@@ -1,5 +1,4 @@
-- **Kameralar daha akıcı:** Ekran paylaşılırken kameralar saniyede 15 yerine 20 kare gönderir; pil tasarrufunda 10 yerine 15.
-- Loş odada kamera artık saniyede 7-10 kareye düşmez, en az 15'te kalır (telefonun kamerası destekliyorsa).
-- Telefon ya da internet zorlanınca film ve kameralar takılmak yerine biraz bulanıklaşır, sonra düzelir.
+- **Filmin üstü temizlendi:** Sohbet düğmesi artık sürekli durmuyor. Ekranını paylaşırken kameralara, izlerken ekrana dokununca çıkıyor. Okumadığın mesaj varsa kendiliğinden görünür.
+- **Mikrofon ve kamera düğmeleri:** Yüzen kameralara dokununca açılanların arasında; Blanket'e dönmeden açıp kapatabilirsin.
 
 Eski sürümün üstüne kurulur. Android 8.0 ve üstü.

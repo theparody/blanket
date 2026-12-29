@@ -343,7 +343,7 @@ private fun YatayFilm(d: OdaDurumu, film: Kisi, e: Eylemler, sohbet: Boolean, ro
             if (!sohbet) SonMesaj(d, Modifier.align(Alignment.BottomStart).safeDrawingPadding().padding(12.dp)) { sohbetAc(true) }
             androidx.compose.animation.AnimatedVisibility(kumanda, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
                 Column(Modifier.safeDrawingPadding().padding(bottom = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
-                // Ses ve tepkiler aynı dokunuşla çıkar; filmin üstünde sürekli duran tek düğme sohbettir.
+                // Ses, tepkiler ve sohbet aynı dokunuşla çıkar; filmin üstünde kameralardan başka bir şey durmaz.
                 val ses: @Composable () -> Unit = { film.filmSeviyesi?.let { SesSatiri(it, d, e, Modifier.width(if (d.paylasiyorum) 300.dp else 220.dp), 44.dp) } }
                 if (this@BoxWithConstraints.maxWidth > 660.dp) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { tepkiSec(Modifier); ses() }
                 else { tepkiSec(Modifier); ses() }
@@ -353,15 +353,16 @@ private fun YatayFilm(d: OdaDurumu, film: Kisi, e: Eylemler, sohbet: Boolean, ro
                 ) {
                     val b = 46.dp
                     MikKam(d, e, b)
+                    if (!sohbet) YuvarlakDugme(R.drawable.i_sohbet, "Sohbet", boy = b, rozet = rozet) { sohbetAc(true) }
                     YuvarlakDugme(R.drawable.i_diger, "Diğer", boy = b, yap = digerAc)
                     YuvarlakDugme(R.drawable.i_kucult, "Tam ekrandan çık", boy = b) { e.tamEkran(false) }
                     YuvarlakDugme(R.drawable.i_ayril, "Odadan ayrıl", boy = b, zemin = Renk.Kirmizi, yap = e::ayril)
                 }
                 }
             }
-            // Küçük sohbet düğmesi filmde de hep elinin altında.
+            // Okunmamış mesaj varsa ya da paylaşanınki görüntüde duruyorsa (onu örtmek için) sohbet düğmesi görünür.
             val db = dugmeOrtu?.let { filmEn * it.en } ?: 44.dp
-            if (!sohbet) Box(
+            if (!sohbet && (dugmeOrtu != null || (rozet > 0 && !kumanda))) Box(
                 if (dugmeOrtu == null) Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(14.dp)
                 else Modifier.align(Alignment.TopEnd).padding(top = (ustte + filmBoy * dugmeOrtu.y).coerceAtLeast(0.dp), end = (maxWidth - solda - filmEn * (dugmeOrtu.x + dugmeOrtu.en)).coerceAtLeast(0.dp)),
             ) {
@@ -389,11 +390,15 @@ private fun SonMesaj(d: OdaDurumu, modifier: Modifier, ac: () -> Unit) {
 // --- düğmeler
 
 @Composable
-private fun MikKam(d: OdaDurumu, e: Eylemler, boy: Dp) {
-    fun zemin(ac: Boolean) = if (ac) Renk.Cam else Color.White
-    fun renk(ac: Boolean) = if (ac) Color.White else Renk.Gece
-    YuvarlakDugme(if (d.mikrofon) R.drawable.i_mik else R.drawable.i_mik_kapali, if (d.mikrofon) "Mikrofonu kapat" else "Mikrofonu aç", boy = boy, zemin = zemin(d.mikrofon), renk = renk(d.mikrofon)) { e.mikrofon(!d.mikrofon) }
-    YuvarlakDugme(if (d.kamera) R.drawable.i_kamera else R.drawable.i_kamera_kapali, if (d.kamera) "Kamerayı kapat" else "Kamerayı aç", boy = boy, zemin = zemin(d.kamera), renk = renk(d.kamera)) { e.kamera(!d.kamera) }
+private fun MikKam(d: OdaDurumu, e: Eylemler, boy: Dp) = MikKamDugmeleri(d.mikrofon, d.kamera, e::mikrofon, e::kamera, boy)
+
+/** Açıkken koyu, kapalıyken beyaz; oda ekranında ve yüzen pencerede aynıdır. */
+@Composable
+fun MikKamDugmeleri(mikrofon: Boolean, kamera: Boolean, mikrofonDegisti: (Boolean) -> Unit, kameraDegisti: (Boolean) -> Unit, boy: Dp, zemin: Color = Renk.Cam) {
+    fun z(ac: Boolean) = if (ac) zemin else Color.White
+    fun r(ac: Boolean) = if (ac) Color.White else Renk.Gece
+    YuvarlakDugme(if (mikrofon) R.drawable.i_mik else R.drawable.i_mik_kapali, if (mikrofon) "Mikrofonu kapat" else "Mikrofonu aç", boy = boy, zemin = z(mikrofon), renk = r(mikrofon)) { mikrofonDegisti(!mikrofon) }
+    YuvarlakDugme(if (kamera) R.drawable.i_kamera else R.drawable.i_kamera_kapali, if (kamera) "Kamerayı kapat" else "Kamerayı aç", boy = boy, zemin = z(kamera), renk = r(kamera)) { kameraDegisti(!kamera) }
 }
 
 @Composable
