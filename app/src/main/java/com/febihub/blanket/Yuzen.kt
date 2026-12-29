@@ -100,7 +100,7 @@ class YuzenPencere(private val baglam: Context, private val oda: Oda) : Lifecycl
     private val kameralar = Parca(Gravity.TOP, px(12), { px(12) }) {
         val d by oda.durum.collectAsStateWithLifecycle()
         // Dikey ekranda sohbetle kameralar yan yana sığmaz.
-        if (!(sohbetAcik && LocalConfiguration.current.screenHeightDp >= 480)) YuzenKameralar(d, kucuk, { kucuk = it }, it::suru, it::birak, oda::filmSesi, oda.tepkiler) { r, sutun -> yuz = r to sutun; bildir() }
+        if (!(sohbetAcik && LocalConfiguration.current.screenHeightDp >= 480)) YuzenKameralar(d, kucuk, { kucuk = it }, it::suru, it::birak, oda::filmSesi, oda.tepkiler, pil = oda::pilTasarrufu) { r, sutun -> yuz = r to sutun; bildir() }
         else SideEffect { yuz = null; bildir() }
     }
     private val dugmeler = Parca(Gravity.BOTTOM, px(12), { px(if (alcak) 44 else 72) }) {
@@ -212,13 +212,13 @@ private fun Modifier.suruklenir(suru: (Float, Float) -> Unit, birak: () -> Unit)
 
 /** Kameralar panelsiz durur. Dokununca film sesi ve küçültme düğmesi birkaç saniye yanlarında belirir. */
 @Composable
-fun YuzenKameralar(d: OdaDurumu, kucuk: Boolean, kucult: (Boolean) -> Unit, suru: (Float, Float) -> Unit, birak: () -> Unit, filmSesi: (Float) -> Unit, tepkiler: Flow<Tepki> = emptyFlow(), ilkAyar: Boolean = false, yerlesti: (Rect, Int) -> Unit = { _, _ -> }) {
+fun YuzenKameralar(d: OdaDurumu, kucuk: Boolean, kucult: (Boolean) -> Unit, suru: (Float, Float) -> Unit, birak: () -> Unit, filmSesi: (Float) -> Unit, tepkiler: Flow<Tepki> = emptyFlow(), ilkAyar: Boolean = false, pil: (Boolean) -> Unit = {}, yerlesti: (Rect, Int) -> Unit = { _, _ -> }) {
     if (kucuk) {
         Box(Modifier.suruklenir(suru, birak).onGloballyPositioned { yerlesti(it.boundsInWindow(), 1) }) { YuvarlakDugme(R.drawable.i_kamera, "Kameraları göster", boy = 44.dp, zemin = Color(0x991C1F33)) { kucult(false) } }
         return
     }
     var ayar by remember { mutableStateOf(ilkAyar) }
-    if (!ilkAyar) LaunchedEffect(ayar, d.filmSeviyesi) { if (ayar) { delay(4500); ayar = false } }
+    if (!ilkAyar) LaunchedEffect(ayar, d.filmSeviyesi, d.pilTasarrufu) { if (ayar) { delay(4500); ayar = false } }
     // Kişinin son tepkisi kendi karesinde görünür.
     val sonTepki = remember { mutableStateMapOf<String, Tepki>() }
     LaunchedEffect(tepkiler) { tepkiler.collect { t -> sonTepki[t.kim] = t; launch { delay(2600); if (sonTepki[t.kim] == t) sonTepki.remove(t.kim) } } }
@@ -230,7 +230,10 @@ fun YuzenKameralar(d: OdaDurumu, kucuk: Boolean, kucult: (Boolean) -> Unit, suru
         AnimatedVisibility(ayar, enter = fadeIn(), exit = fadeOut()) {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (d.filmSesiVar) FilmSesiCubugu(d.filmSeviyesi, Modifier.width(150.dp), 40.dp, filmSesi)
-                YuvarlakDugme(R.drawable.i_kucult, "Küçült", boy = 40.dp, zemin = Color(0xCC1C1F33)) { kucult(true) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PilDugmesi(d.pilTasarrufu, 40.dp, Color(0xCC1C1F33), pil)
+                    YuvarlakDugme(R.drawable.i_kucult, "Küçült", boy = 40.dp, zemin = Color(0xCC1C1F33)) { kucult(true) }
+                }
             }
         }
         Column(Modifier.suruklenir(suru, birak).dokun("Kameralar") { ayar = !ayar }.onGloballyPositioned { yerlesti(it.boundsInWindow(), sutun) }, Arrangement.spacedBy(8.dp)) {

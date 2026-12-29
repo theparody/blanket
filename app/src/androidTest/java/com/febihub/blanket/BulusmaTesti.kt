@@ -175,7 +175,12 @@ class BulusmaTesti {
         assertNotNull(cihaz.wait(Until.findObject(By.text("Hazır mısın?")), 10_000)); cek("7-yuzen-sohbet")
         yazVeKapat(cihaz, a, b, "dikey")
         cihaz.findObject(By.desc("Sohbeti kapat")).click()
-        olc("paylaşan film uygulamasında")
+        // Pil tasarrufu: karşıya giden film küçülür, kapatınca geri döner. Aynı anda işlemci farkı da ölçülür.
+        val tam = boy.get().second
+        a.pilTasarrufu(true); bekle("film küçüldü") { boy.get().second in 1 until (tam * 0.8f).toInt() }; olc("tasarruf açık")
+        a.pilTasarrufu(false); bekle("film eski boyuna döndü") { boy.get().second >= (tam * 0.95f).toInt() }; olc("tasarruf kapalı")
+        b.pilTasarrufu(true); bekle("izleyen isteyince de küçüldü") { boy.get().second in 1 until (tam * 0.8f).toInt() }; olc("tasarruf açık")
+        b.pilTasarrufu(false); bekle("yine döndü") { boy.get().second >= (tam * 0.95f).toInt() }; olc("tasarruf kapalı")
         // Yatay film: paylaşım sürerken ekran dönünce görüntü de döner.
         baglam.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2500)
         cihaz.setOrientationLeft(); bekle("ekran döndü", 40) { boy.get().first > boy.get().second }; cek("8-yuzen-yatay")

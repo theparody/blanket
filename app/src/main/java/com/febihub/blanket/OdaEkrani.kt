@@ -77,6 +77,7 @@ interface Eylemler {
     fun tamEkran(ac: Boolean) {}
     fun ayril() {}
     fun videoSec() {}
+    fun pilTasarrufu(ac: Boolean) {}
     fun videoOynatDurdur() {}
     fun videoGit(ms: Long) {}
     fun konusuncaKis(ac: Boolean) {}
@@ -140,7 +141,7 @@ fun OdaEkrani(d: OdaDurumu, e: Eylemler, yuzenIzinVar: Boolean = true, ilkSohbet
 }
 
 @Composable
-private fun UstCubuk(d: OdaDurumu, e: Eylemler) = Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+private fun UstCubuk(d: OdaDurumu, e: Eylemler) = Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
         Text(if (d.kisiler.isEmpty()) "Odan hazır" else "${d.kisiler.size + 1} kişi", style = Yazi.Vurgu)
         Text(
@@ -148,6 +149,7 @@ private fun UstCubuk(d: OdaDurumu, e: Eylemler) = Row(Modifier.fillMaxWidth().pa
             style = Yazi.Kucuk, color = Renk.Soluk, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
+    PilDugmesi(d.pilTasarrufu, 41.dp, yap = e::pilTasarrufu)
     Row(
         Modifier.dokun("Davet gönder", yap = e::davet).clip(CircleShape).background(Renk.Cam).padding(horizontal = 16.dp, vertical = 11.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
@@ -298,6 +300,7 @@ private fun YatayFilm(d: OdaDurumu, film: Kisi, e: Eylemler, sohbet: Boolean, ro
                     val b = 46.dp
                     MikKam(d, e, b)
                     YuvarlakDugme(R.drawable.i_pencere, if (yuzler) "Kameraları gizle" else "Kameraları göster", boy = b, zemin = if (yuzler) Color.White else Renk.Cam, renk = if (yuzler) Renk.Gece else Color.White) { yuzler = !yuzler }
+                    PilDugmesi(d.pilTasarrufu, b, yap = e::pilTasarrufu)
                     YuvarlakDugme(R.drawable.i_kucult, "Tam ekrandan çık", boy = b) { e.tamEkran(false) }
                     YuvarlakDugme(R.drawable.i_ayril, "Odadan ayrıl", boy = b, zemin = Renk.Kirmizi, yap = e::ayril)
                 }

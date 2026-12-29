@@ -22,7 +22,7 @@ import java.nio.ByteBuffer
 internal class Bag(private val oda: Oda, val id: String, val ad: String) {
     val arayan = oda.ben < id
     var bagli = false; private set
-    var mikrofon = true; var kamera = false; var paylasiyor = false; var filmSeviyesi: Float? = null; var konusuyor = false
+    var mikrofon = true; var kamera = false; var paylasiyor = false; var filmSeviyesi: Float? = null; var konusuyor = false; var tasarruf = false
     var yuzYeri: Yer? = null; var dugmeYeri: Yer? = null
     var sonGorulme = System.nanoTime(); var sonArama = System.nanoTime()
     private val dogum = System.nanoTime()
@@ -133,9 +133,10 @@ internal class Bag(private val oda: Oda, val id: String, val ad: String) {
 
     /**
      * Film varken bant genişliği filmin; kameralar küçük göründüğü için az yer kaplar.
+     * Pil tasarrufunda (benim ya da karşımdakinin) film ona daha küçük gider: burada kodlaması, orada çözmesi hafifler.
      * Film her izleyici için ayrı kodlanır: üç izleyiciden sonra ve telefon ısınınca biraz küçülür ki takılmasın.
      */
-    fun ayarla(kisiSayisi: Int, paylasim: Boolean, sicak: Boolean) {
+    fun ayarla(kisiSayisi: Int, paylasim: Boolean, sicak: Boolean, pil: Boolean) {
         if (yollar.size < 3) return
         val n = kisiSayisi.coerceAtLeast(1); val ben = oda.durum.value.paylasiyorum
         fun uygula(i: Int, ac: Boolean, enCok: Int, bol: Double, kare: Int) {
@@ -148,8 +149,9 @@ internal class Bag(private val oda: Oda, val id: String, val ad: String) {
             p.degradationPreference = RtpParameters.DegradationPreference.BALANCED
             g.parameters = p
         }
-        uygula(1, true, if (paylasim) 220_000 else (1_800_000 / n).coerceIn(350_000, 900_000), 1.0, if (paylasim) 15 else 24)
-        uygula(2, ben, (7_000_000 / n).coerceIn(1_300_000, 3_500_000), if (sicak) 1.5 else if (n >= 3) 1.25 else 1.0, if (sicak) 24 else 30)
+        val hafif = pil || tasarruf
+        uygula(1, true, if (paylasim) (if (hafif) 130_000 else 220_000) else (1_800_000 / n).coerceIn(350_000, if (hafif) 450_000 else 900_000), 1.0, if (hafif) 10 else if (paylasim) 15 else 24)
+        uygula(2, ben, (7_000_000 / n).coerceIn(1_000_000, if (hafif) 1_500_000 else 3_500_000).coerceAtLeast(if (hafif) 0 else 1_300_000), if (hafif || sicak) 1.5 else if (n >= 3) 1.25 else 1.0, if (hafif || sicak) 24 else 30)
     }
 
     fun kapat() {
