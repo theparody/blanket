@@ -186,6 +186,7 @@ class AnaEkran : ComponentActivity(), Eylemler {
     override fun tamEkran(ac: Boolean) { requestedOrientation = if (ac) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT }
     override fun ayril() { Suren.oda.value = null }
     override fun videoSec() { runCatching { videoSecici.launch(arrayOf("video/*", "application/x-matroska", "application/octet-stream")) } }
+    override fun pilTasarrufu(ac: Boolean) { Suren.oda.value?.pilTasarrufu(ac) }
     override fun videoOynatDurdur() { Suren.oda.value?.videoOynatDurdur() }
     override fun videoGit(ms: Long) { Suren.oda.value?.videoGit(ms) }
     override fun konusuncaKis(ac: Boolean) { Suren.oda.value?.konusuncaKis(ac) }

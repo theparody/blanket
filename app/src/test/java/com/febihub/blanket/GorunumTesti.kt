@@ -72,10 +72,10 @@ class GorunumTesti {
     @Test @Config(qualifiers = "w320dp-h568dp-320dpi") fun girisKucuk() = cek("03-giris-kucuk") { Giris("", false, "Bu oda dolu. Bir odada en çok 6 kişi olabilir.", odaAc = {}) { _, _ -> } }
     @Test fun kod() = cek("04-kod") { Box(Modifier.fillMaxSize().background(Renk.Yuzey).padding(top = 40.dp)) { KodGirisi(false) {} } }
     @Test fun yalniz() = cek("05-oda-yalniz") { OdaEkrani(oda, e) }
-    @Test fun uclu() = cek("06-oda-uclu") { OdaEkrani(oda.copy(kisiler = listOf(songul, emre)), e) }
+    @Test fun uclu() = cek("06-oda-uclu") { OdaEkrani(oda.copy(pilTasarrufu = true, kisiler = listOf(songul, emre)), e) }
     @Test fun film() = cek("07-film-dikey") { OdaEkrani(filmli, e) }
     @Test fun filmSohbet() = cek("08-film-dikey-sohbet") { OdaEkrani(filmli, e, ilkSohbet = true) }
-    @Test @Config(qualifiers = YATAY) fun filmYatay() = cek("09-film-yatay") { OdaEkrani(filmli, e) }
+    @Test @Config(qualifiers = YATAY) fun filmYatay() = cek("09-film-yatay") { OdaEkrani(filmli.copy(pilTasarrufu = true), e) }
     @Test @Config(qualifiers = YATAY) fun filmYataySohbet() = cek("10-film-yatay-sohbet") { OdaEkrani(filmli, e, ilkSohbet = true) }
     @Test fun paylasan() = cek("11-paylasan") { OdaEkrani(oda.copy(paylasiyorum = true, kisiler = listOf(songul, emre), mesajlar = m), e, false) }
     @Test fun paylasimBilgisi() = cek("12-paylasim-bilgisi") { Box(Modifier.background(Renk.Yuzey).padding(top = 30.dp)) { PaylasimBilgisi(false, {}, {}, {}) } }

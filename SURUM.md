@@ -1,4 +1,3 @@
-- **Yüzen pencere yenilendi:** Ekranını paylaşırken kameralar artık izleyendeki gibi sağ üstte, panelsiz durur; tepki ve sohbet sağda küçük düğmeler oldu. Kameralara dokununca film sesi ve küçültme çıkar. Hepsi sürüklenebilir.
-- **Kameralar iki kez görünmez:** Bütün ekranını paylaşsan bile, izleyen tam ekrandayken kendi kameraları seninkilerin tam üstüne gelir; sen kameralarını kapatmak zorunda kalmazsın.
+- **Pil tasarrufu:** Odanın üstündeki pil düğmesiyle açılır; tam ekranda dokununca, yüzen pencerede kameralara dokununca da çıkar. Film ve kameralar biraz küçülür, telefon daha az iş yapar. Açan kişi izleyense yalnız ona giden görüntü küçülür. Seçimin hatırlanır.
 
-İkisi için de odadaki herkes bu sürüme geçmeli. Eski sürümün üstüne kurulur. Android 8.0 ve üstü.
+Eski sürümün üstüne kurulur. Android 8.0 ve üstü.

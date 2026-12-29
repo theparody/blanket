@@ -55,6 +55,8 @@ data class OdaDurumu(
     val filmSeviyesi: Float = FilmSesi.VARSAYILAN,
     /** Biri konuşurken filmi kıs. Paylaşan seçer, herkes için geçerlidir. */
     val konusuncaKis: Boolean = true,
+    /** Bu telefonun seçimi; sonraki odalarda da hatırlanır. */
+    val pilTasarrufu: Boolean = false,
     /** Telefondan açılan video; ekran paylaşımında null. */
     val video: VideoDurumu? = null,
     val yuzYeri: Yer? = null, val dugmeYeri: Yer? = null,
@@ -77,7 +79,8 @@ class Oda(
 ) {
     val ben = Kod.kimlik()
     val egl: EglBase = EglBase.create()
-    private val akis = MutableStateFlow(OdaDurumu(kod, ad, kurucu))
+    private val ayarlar = baglam.getSharedPreferences("blanket", Context.MODE_PRIVATE)
+    private val akis = MutableStateFlow(OdaDurumu(kod, ad, kurucu, pilTasarrufu = ayarlar.getBoolean("pil", false)))
     val durum: StateFlow<OdaDurumu> = akis
 
     private val is_ = Executors.newSingleThreadScheduledExecutor { Thread(it, "oda") }
@@ -92,7 +95,7 @@ class Oda(
     private val acilis = System.nanoTime()
     @Volatile private var kapandi = false
     private var sicak = false
-    private var kameraKucuk = false
+    private var sonBicim: Triple<Int, Int, Int>? = null
     private var isiBirak: () -> Unit = {}
 
     private lateinit var aygit: JavaAudioDeviceModule
@@ -205,12 +208,13 @@ class Oda(
 
     internal fun yayimla() = akis.update { it.copy(kisiler = baglar.values.map(Bag::kisi)) }
 
-    internal fun baglandi(b: Bag) { b.konus(durumum()); b.ayarla(baglar.size, paylasimVar(), sicak); yayimla() }
+    internal fun baglandi(b: Bag) { b.konus(durumum()); b.ayarla(baglar.size, paylasimVar(), sicak, akis.value.pilTasarrufu); yayimla() }
 
     internal fun soz(b: Bag, metin: String) {
         val m = JSONObject(metin)
         when (m.optString("t")) {
             "durum" -> {
+                b.tasarruf = m.optBoolean("pil")
                 b.mikrofon = m.optBoolean("mik"); if (!b.mikrofon) b.konusuyor = false
                 b.kamera = m.optBoolean("kam")
                 b.filmSeviyesi = m.optDouble("film", -1.0).toFloat().takeIf { it in 0f..1f }
@@ -229,7 +233,7 @@ class Oda(
     }
 
     private fun mesajEkle(m: Mesaj) = akis.update { it.copy(mesajlar = (it.mesajlar + m).takeLast(300)) }
-    private fun durumum() = akis.value.let { JSONObject().put("t", "durum").put("mik", it.mikrofon).put("kam", it.kamera).put("ekran", it.paylasiyorum).apply { if (it.paylasiyorum && it.filmSesiVar) put("film", it.filmSeviyesi.toDouble()); if (it.ekraniPaylasiyorum) { yerYaz(it.yuzYeri)?.let { y -> put("yuz", y) }; yerYaz(it.dugmeYeri)?.let { y -> put("dug", y) } } }.toString() }
+    private fun durumum() = akis.value.let { JSONObject().put("t", "durum").put("mik", it.mikrofon).put("kam", it.kamera).put("ekran", it.paylasiyorum).put("pil", it.pilTasarrufu).apply { if (it.paylasiyorum && it.filmSesiVar) put("film", it.filmSeviyesi.toDouble()); if (it.ekraniPaylasiyorum) { yerYaz(it.yuzYeri)?.let { y -> put("yuz", y) }; yerYaz(it.dugmeYeri)?.let { y -> put("dug", y) } } }.toString() }
     private fun yerYaz(y: Yer?) = y?.let { JSONArray(listOf(it.x, it.y, it.en, it.boy).map(Float::toDouble) + it.sutun) }
     private fun yerOku(a: JSONArray?): Yer? {
         if (a == null || a.length() < 5) return null
@@ -240,11 +244,15 @@ class Oda(
     private fun paylasimVar() = akis.value.paylasiyorum || baglar.values.any { it.paylasiyor }
     private fun hepsiniAyarla() {
         val film = paylasimVar(); kismayiAyarla()
-        baglar.values.forEach { it.ayarla(baglar.size, film, sicak) }
+        baglar.values.forEach { it.ayarla(baglar.size, film, sicak, akis.value.pilTasarrufu) }
         // Film varken kareler küçük: kamera da baştan küçük çeker, işlemci küçültmekle uğraşmaz.
-        if (film != kameraKucuk) { kameraKucuk = film; if (akis.value.kamera) kameraBicimi().let { (w, h, f) -> kameraYakala?.changeCaptureFormat(w, h, f) } }
+        if (akis.value.kamera && kameraBicimi() != sonBicim) kameraBicimi().let { sonBicim = it; kameraYakala?.changeCaptureFormat(it.first, it.second, it.third) }
     }
-    private fun kameraBicimi() = if (kameraKucuk) Triple(320, 240, 15) else Triple(640, 480, 24)
+    private fun kameraBicimi() = when {
+        paylasimVar() -> Triple(320, 240, if (akis.value.pilTasarrufu) 10 else 15)
+        akis.value.pilTasarrufu -> Triple(480, 360, 15)
+        else -> Triple(640, 480, 24)
+    }
 
     private fun isiyiDinle() {
         if (Build.VERSION.SDK_INT < 29) return
@@ -265,6 +273,13 @@ class Oda(
     }
 
     fun yuzenYeri(yuz: Yer?, dugme: Yer?) = isle { if (yuz != akis.value.yuzYeri || dugme != akis.value.dugmeYeri) { akis.update { it.copy(yuzYeri = yuz, dugmeYeri = dugme) }; if (akis.value.paylasiyorum) duyur() } }
+
+    fun pilTasarrufu(ac: Boolean) = isle {
+        if (ac == akis.value.pilTasarrufu) return@isle
+        akis.update { it.copy(pilTasarrufu = ac) }; ayarlar.edit().putBoolean("pil", ac).apply()
+        hepsiniAyarla(); duyur()
+        uyariAkisi.tryEmit(if (ac) "Pil tasarrufu açık: görüntü biraz küçülür, telefon daha az yorulur." else "Pil tasarrufu kapalı: görüntü tam kalitede.")
+    }
 
     fun konusuncaKis(ac: Boolean) = isle { akis.update { it.copy(konusuncaKis = ac) }; kismayiAyarla() }
 
@@ -306,7 +321,7 @@ class Oda(
             kameraYakala = y
         }
         if (ac == akis.value.kamera) return@isle
-        if (ac) kameraBicimi().let { (w, h, f) -> kameraYakala?.startCapture(w, h, f) } else kameraYakala?.stopCapture()
+        if (ac) kameraBicimi().let { sonBicim = it; kameraYakala?.startCapture(it.first, it.second, it.third) } else kameraYakala?.stopCapture()
         akis.update { it.copy(kamera = ac) }; duyur()
     }
 

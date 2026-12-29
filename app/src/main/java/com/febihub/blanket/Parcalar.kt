@@ -152,6 +152,12 @@ fun YuvarlakDugme(
     ) { Text(if (rozet > 99) "99+" else "$rozet", style = Yazi.Etiket) }
 }
 
+/** Açıkken yeşil pil simgesi. */
+@Composable
+fun PilDugmesi(acik: Boolean, boy: Dp, zemin: Color = Renk.Cam, yap: (Boolean) -> Unit) = YuvarlakDugme(
+    R.drawable.i_pil, if (acik) "Pil tasarrufunu kapat" else "Pil tasarrufunu aç", boy = boy, zemin = if (acik) Renk.Yesil else zemin, renk = if (acik) Renk.Gece else Color.White,
+) { yap(!acik) }
+
 /** Kamerası kapalı kişinin yerini tutan baş harfler. */
 @Composable
 fun Harfler(ad: String, modifier: Modifier = Modifier, boy: Dp = 64.dp) {
