@@ -317,7 +317,9 @@ class Oda(
             val sayac = if (Camera2Enumerator.isSupported(baglam)) Camera2Enumerator(baglam) else Camera1Enumerator(true)
             val adlar = sayac.deviceNames
             val secilen = adlar.firstOrNull { sayac.isFrontFacing(it) == akis.value.onKamera } ?: adlar.firstOrNull()
-            val y = secilen?.let { sayac.createCapturer(it, null) } ?: return@isle
+            val hiz = KameraHizi(baglam) { kameraBicimi().third }
+            val y = secilen?.let { sayac.createCapturer(it, hiz) } ?: return@isle
+            hiz.yakala = y
             kameraYardimci = SurfaceTextureHelper.create("kamera", egl.eglBaseContext)
             y.initialize(kameraYardimci, baglam, kameraKaynagi.capturerObserver)
             kameraYakala = y

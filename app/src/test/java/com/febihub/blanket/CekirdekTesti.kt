@@ -137,6 +137,12 @@ class CekirdekTesti {
         z.oynuyor = false; assertNull(z.oku(480)); z.temizle(); z.oynuyor = true; assertNull(z.oku(480))
     }
 
+    @Test fun kameraHiziLostaDusmez() {
+        val s = listOf(7 to 24, 10 to 30, 15 to 15, 15 to 30, 24 to 24, 30 to 30, 60 to 60)
+        assertEquals(15 to 30, KameraHizi.sec(s, 24)); assertEquals(15 to 15, KameraHizi.sec(s, 15))
+        assertEquals(24 to 24, KameraHizi.sec(listOf(7 to 30, 24 to 24, 30 to 30), 24)); assertNull(KameraHizi.sec(listOf(5 to 30), 24))
+    }
+
     @Test fun olcekVeSdp() {
         assertEquals(1280 to 576, EkranYakala.olcekle(2400, 1080)); assertEquals(576 to 1280, EkranYakala.olcekle(1080, 2400))
         val s = "a=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\na=rtpmap:63 red/48000/2\r\n"

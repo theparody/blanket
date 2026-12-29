@@ -59,6 +59,7 @@ Bu bilgiler APK'nın içinden çıkarılabilir; ücretli bir hesabınkileri koym
 | `Video.kt` | Telefondaki videoyu oynatma, sesini görüntüyle eşleme |
 | `Konusma.kt` | Konuşmayı sezme (film sesini kısmak için) |
 | `Tepki.kt` | Tepkiler |
+| `KameraHizi.kt` | Loşta kameranın yavaşlamasını önleme |
 | `SesYolu.kt` | Hoparlör ve kulaklık seçimi |
 | `OdaHizmeti.kt`, `Yuzen.kt` | Arka planda yaşama, filmin üstündeki pencere |
 | `Giris.kt`, `OdaEkrani.kt`, `Sohbet.kt`, `Parcalar.kt` | Arayüz |
