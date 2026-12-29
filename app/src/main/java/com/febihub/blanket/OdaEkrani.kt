@@ -240,7 +240,6 @@ private fun PaylasimKarti(d: OdaDurumu, e: Eylemler, yuzenIzinVar: Boolean) = Co
         SesSatiri(d.filmSeviyesi, d, e, Modifier.fillMaxWidth())
     }
     if (!yuzenIzinVar) BuyukDugme("Kameraları filmin üstünde göster", Modifier.fillMaxWidth(), yap = e::yuzenIzni)
-    BuyukDugme("Paylaşmayı bitir", Modifier.fillMaxWidth(), dolu = false, renk = Color(0xFFFF8A80), yap = e::paylasmayiBirak)
 }
 
 /** Ses çubuğu; paylaşanda yanında "Konuşunca kıs" anahtarı da durur. */
@@ -399,9 +398,9 @@ private fun MikKam(d: OdaDurumu, e: Eylemler, boy: Dp) {
 
 @Composable
 private fun Dugmeler(d: OdaDurumu, e: Eylemler, rozet: Int, sohbet: () -> Unit, paylas: () -> Unit, tepki: () -> Unit, modifier: Modifier) = BoxWithConstraints(modifier, Alignment.Center) {
-    val boy = if (maxWidth < 350.dp) 46.dp else 50.dp
-    val orta = (maxWidth - 24.dp - 10.dp * 4 - boy * 4).coerceAtMost(200.dp)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    val boy = if (maxWidth < 390.dp) 46.dp else 50.dp; val ara = if (maxWidth < 390.dp) 8.dp else 10.dp
+    val orta = (maxWidth - 24.dp - ara * 4 - boy * 4).coerceAtMost(200.dp)
+    Row(horizontalArrangement = Arrangement.spacedBy(ara), verticalAlignment = Alignment.CenterVertically) {
         MikKam(d, e, boy)
         // Ortadaki büyük düğme o an yapılacak asıl iştir: film başlat, paylaşımı bitir ya da izlerken tepki ver.
         val baskasi = d.paylasan != null

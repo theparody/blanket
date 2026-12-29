@@ -280,7 +280,6 @@ class Oda(
         if (ac == akis.value.pilTasarrufu) return@isle
         akis.update { it.copy(pilTasarrufu = ac) }; ayarlar.edit().putBoolean("pil", ac).apply()
         hepsiniAyarla(); duyur()
-        uyariAkisi.tryEmit(if (ac) "Pil tasarrufu açık: görüntü biraz küçülür, telefon daha az yorulur." else "Pil tasarrufu kapalı: görüntü tam kalitede.")
     }
 
     fun konusuncaKis(ac: Boolean) = isle { akis.update { it.copy(konusuncaKis = ac) }; kismayiAyarla() }
