@@ -1,0 +1,8 @@
+
+com.febihub.blanket.BulusmaTesti:..
+
+Time: 298.133
+
+OK (2 tests)
+
+

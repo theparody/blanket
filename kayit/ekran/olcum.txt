@@ -1,0 +1,5 @@
+tasarruf açık: %[170, 140, 123] kamera=15/sn film=14/sn
+tasarruf kapalı: %[243, 247, 207] kamera=18/sn film=13/sn
+tasarruf açık: %[114, 109, 110] kamera=15/sn film=15/sn
+tasarruf kapalı: %[214, 203, 219] kamera=19/sn film=18/sn
+video oynarken: %[263, 266, 264] kamera=0/sn film=19/sn
