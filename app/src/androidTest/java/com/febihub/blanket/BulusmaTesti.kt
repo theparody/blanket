@@ -258,9 +258,15 @@ class BulusmaTesti {
         Suren.oda.value = null
         assertNotNull(cihaz.wait(Until.findObject(By.text("Oda aç")), 15_000))
         bekle("ayrıldığı görüldü") { b.d().kisiler.isEmpty() }
-        // Davet sayfasının açtığı adres kodu doldurmalı ama kendiliğinden odaya girmemeli.
+        // Adı bilinmeyene kod dolu giriş ekranı çıkar.
+        baglam.getSharedPreferences("blanket", Context.MODE_PRIVATE).edit().putString("ad", "").commit()
         baglam.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("blanket://oda/K7M2-Q9XZ")).setPackage(baglam.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         assertNotNull(cihaz.wait(Until.findObject(By.text("Film odasına davetlisin")), 15_000)); cek("13-davet"); assertTrue(Suren.oda.value == null)
         cihaz.findObject(By.text("Katıl")).click(); bekle("davetle girildi") { Suren.oda.value?.durum?.value?.kod == "K7M2Q9XZ" }
+        // Adı bilinen, linke dokununca doğrudan girer; kamerası ve mikrofonu kapalıdır.
+        Suren.oda.value = null; assertNotNull(cihaz.wait(Until.findObject(By.text("Oda aç")), 15_000))
+        baglam.getSharedPreferences("blanket", Context.MODE_PRIVATE).edit().putString("ad", "Ferhat").commit()
+        baglam.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://theparody.github.io/blanket/#ABCD-EFGH")).setPackage(baglam.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        bekle("linkle doğrudan girildi") { Suren.oda.value?.durum?.value?.let { it.kod == "ABCDEFGH" && it.ad == "Ferhat" && !it.mikrofon && !it.kamera } == true }; cek("14-linkle")
     }
 }

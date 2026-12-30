@@ -1,4 +1,4 @@
-- **Filmin üstü temizlendi:** Sohbet düğmesi artık sürekli durmuyor. Ekranını paylaşırken kameralara, izlerken ekrana dokununca çıkıyor. Okumadığın mesaj varsa kendiliğinden görünür.
-- **Mikrofon ve kamera düğmeleri:** Yüzen kameralara dokununca açılanların arasında; Blanket'e dönmeden açıp kapatabilirsin.
+- **Davet linki doğrudan odaya sokuyor:** Uygulaması yüklü olan linke dokununca sayfa açılmadan Blanket açılır ve odaya girilir. Linkle girenin kamerası ve mikrofonu kapalı başlar.
+- Blanket yüklü değilse eskisi gibi indirme sayfası açılır.
 
-Eski sürümün üstüne kurulur. Android 8.0 ve üstü.
+Link özelliği için bu sürümü kurmak gerekir. Eski sürümün üstüne kurulur. Android 8.0 ve üstü.

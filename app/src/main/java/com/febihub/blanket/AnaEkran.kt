@@ -66,16 +66,28 @@ class AnaEkran : ComponentActivity(), Eylemler {
             Suren.oda.value?.videoBasla(adres, ad?.substringBeforeLast('.') ?: "Video")
         }
     }
+    private var sessizGir = false
     private var davetKodu by mutableStateOf<String?>(null)
 
-    /** Davet sayfasından gelen kod yalnız doldurulur; odaya girmek yine kullanıcının dokunuşuyla olur. */
+    /**
+     * Davet linkine dokunan doğrudan odaya girer. Link herkesten gelebileceği için kamera ve mikrofon kapalı başlar.
+     * Uygulamayı ilk kez açanın adı bilinmediğinden ona kod dolu olarak giriş ekranı gösterilir.
+     */
     private fun davetOku(i: Intent?) {
-        val kod = i?.data?.takeIf { it.scheme == "blanket" }?.lastPathSegment?.let(Kod::bul) ?: return
+        val kod = i?.data?.let(::davetKoduBul) ?: return
         setIntent(Intent(this, AnaEkran::class.java))
-        val suren = Suren.oda.value
-        if (suren == null) davetKodu = kod
-        else if (suren.durum.value.kod != kod) Toast.makeText(this, "Yeni odaya girmek için önce bu odadan ayrıl.", Toast.LENGTH_LONG).show()
+        val suren = Suren.oda.value; val ad = kayit.getString("ad", "").orEmpty()
+        when {
+            suren != null -> if (suren.durum.value.kod != kod) Toast.makeText(this, "Yeni odaya girmek için önce bu odadan ayrıl.", Toast.LENGTH_LONG).show()
+            ad.isBlank() -> davetKodu = kod
+            else -> iste(kod, ad, false, davetle = true)
+        }
     }
+
+    /** blanket://oda/KOD, https://.../blanket/#KOD ya da ?oda=KOD */
+    private fun davetKoduBul(u: Uri): String? =
+        (if (u.scheme == "blanket") u.lastPathSegment else u.fragment ?: runCatching { u.getQueryParameter("oda") }.getOrNull())?.let(Kod::bul)
+
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); davetOku(intent) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -121,9 +133,9 @@ class AnaEkran : ComponentActivity(), Eylemler {
         if (goster) show(WindowInsetsCompat.Type.systemBars()) else hide(WindowInsetsCompat.Type.systemBars())
     }
 
-    private fun iste(kod: String, ad: String, kurucu: Boolean) {
+    private fun iste(kod: String, ad: String, kurucu: Boolean, davetle: Boolean = false) {
         if (bekliyor) return
-        bekliyor = true; bilgi = null
+        bekliyor = true; bilgi = null; sessizGir = davetle
         kayit.edit { putString("ad", ad.trim()) }
         girilecek = Triple(kod, ad.trim().ifBlank { "Misafir" }, kurucu)
         val gerekli = buildList { add(Manifest.permission.CAMERA); add(Manifest.permission.RECORD_AUDIO); if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS) }
@@ -138,7 +150,8 @@ class AnaEkran : ComponentActivity(), Eylemler {
         lifecycleScope.launch {
             val oda = withContext(Dispatchers.Default) { Oda(applicationContext, kod, ad, kurucu, MqttPosta(Kilit(kod))) }
             oda.basla()
-            if (izinVar(Manifest.permission.CAMERA)) oda.kamera(true)
+            if (sessizGir) { oda.mikrofon(false); Toast.makeText(this@AnaEkran, "Odadasın. Kameran ve mikrofonun kapalı, hazır olunca aç.", Toast.LENGTH_LONG).show() }
+            else if (izinVar(Manifest.permission.CAMERA)) oda.kamera(true)
             Suren.oda.value = oda
             OdaHizmeti.basla(this@AnaEkran)
             bekliyor = false; davetKodu = null
