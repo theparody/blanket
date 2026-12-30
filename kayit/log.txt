@@ -1,0 +1,137 @@
+12-30 20:43:22.280 D/AndroidRuntime( 4608): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 20:43:22.293 I/AndroidRuntime( 4608): Using default boot image
+12-30 20:43:22.294 I/AndroidRuntime( 4608): Leaving lock profiling enabled
+12-30 20:43:22.621 D/AndroidRuntime( 4608): Calling main entry com.android.commands.am.Am
+12-30 20:43:24.175 I/ContentCaptureHelper( 1182): Setting logging level to DEBUG
+12-30 20:43:27.901 I/BLANKET ( 4627): J5UFBXPX8MT3 CONNECTING
+12-30 20:43:28.173 I/BLANKET ( 4627): PCGBXXS7U33N CONNECTING
+12-30 20:43:28.176 I/BLANKET ( 4627): PCGBXXS7U33N CONNECTED
+12-30 20:43:28.377 I/BLANKET ( 4627): PCGBXXS7U33N CONNECTING
+12-30 20:43:28.455 I/BLANKET ( 4627): J5UFBXPX8MT3 CONNECTED
+12-30 20:43:28.567 I/BLANKET ( 4627): PCGBXXS7U33N CONNECTED
+12-30 20:43:28.580 I/BLANKET ( 4627): J5UFBXPX8MT3 CONNECTING
+12-30 20:43:28.653 I/BLANKET ( 4627): A2G9D2KK7YUU CONNECTING
+12-30 20:43:28.673 I/BLANKET ( 4627): A2G9D2KK7YUU CONNECTED
+12-30 20:43:28.697 I/BLANKET ( 4627): A2G9D2KK7YUU CONNECTING
+12-30 20:43:28.782 I/BLANKET ( 4627): A2G9D2KK7YUU CONNECTED
+12-30 20:43:28.790 I/BLANKET ( 4627): J5UFBXPX8MT3 CONNECTED
+12-30 20:43:28.827 I/BLANKET-TEST( 4627): tamam: üçü de bağlı
+12-30 20:43:29.028 I/BLANKET-TEST( 4627): tamam: mesaj ikisine de ulaştı
+12-30 20:43:29.230 I/BLANKET-TEST( 4627): tamam: mikrofon durumu
+12-30 20:43:29.431 I/BLANKET-TEST( 4627): tamam: paylaşan görünüyor
+12-30 20:43:33.279 I/BLANKET-TEST( 4627): tamam: film kareleri iki izleyiciye de geliyor
+12-30 20:43:33.480 I/BLANKET-TEST( 4627): tamam: paylaşım bitti
+12-30 20:43:33.680 I/BLANKET-TEST( 4627): tamam: yeniden paylaşım
+12-30 20:43:33.882 I/BLANKET-TEST( 4627): tamam: film sırasında açılan kamera
+12-30 20:43:34.347 I/BLANKET ( 4627): kamera hızı: (15, 30), seçenekler: [(15, 15), (7, 30), (15, 30), (30, 30)]
+12-30 20:43:37.454 I/BLANKET-TEST( 4627): tamam: kamera filmle birlikte akıyor
+12-30 20:43:38.259 I/BLANKET-TEST( 4627): tamam: kareler yeniden akıyor
+12-30 20:43:38.459 I/BLANKET-TEST( 4627): tamam: ayrılan düştü
+12-30 20:43:39.097 I/BLANKET ( 4627): J5UFBXPX8MT3 CONNECTING
+12-30 20:43:39.119 I/BLANKET ( 4627): A2G9D2KK7YUU CONNECTING
+12-30 20:43:39.127 I/BLANKET ( 4627): 22PXKR9JWK46 CONNECTING
+12-30 20:43:39.160 I/BLANKET ( 4627): 22PXKR9JWK46 CONNECTING
+12-30 20:43:39.179 I/BLANKET ( 4627): 22PXKR9JWK46 CONNECTED
+12-30 20:43:39.221 I/BLANKET ( 4627): 22PXKR9JWK46 CONNECTED
+12-30 20:43:39.537 I/BLANKET ( 4627): J5UFBXPX8MT3 CONNECTED
+12-30 20:43:39.681 I/BLANKET ( 4627): A2G9D2KK7YUU CONNECTED
+12-30 20:43:39.922 I/BLANKET-TEST( 4627): tamam: geri geldi
+12-30 20:43:39.922 I/BLANKET-TEST( 4627): tamam: paylaşanı öğrendi
+12-30 20:43:40.326 I/BLANKET-TEST( 4627): tamam: sonradan gelen de filmi görüyor
+12-30 20:44:01.762 I/BLANKET ( 4627): kamera hızı: (15, 30), seçenekler: [(15, 15), (7, 30), (15, 30), (30, 30)]
+12-30 20:44:08.695 I/BLANKET-TEST( 4627): tamam: oda açıldı
+12-30 20:44:08.746 I/BLANKET-TEST( 4627): dokunuş: 4, odak: com.febihub.blanket
+12-30 20:44:08.746 I/BLANKET-TEST( 4627): tamam: ortak sunucuya bağlandı
+12-30 20:44:10.631 I/ContentCaptureHelper( 1182): Setting logging level to DEBUG
+12-30 20:44:21.477 I/BLANKET ( 4627): 9ES9R3WY258N CONNECTING
+12-30 20:44:21.480 I/BLANKET ( 4627): ZDDFFMYJDH7D CONNECTING
+12-30 20:44:21.771 I/BLANKET ( 4627): 9ES9R3WY258N CONNECTED
+12-30 20:44:21.979 I/BLANKET ( 4627): ZDDFFMYJDH7D CONNECTED
+12-30 20:44:22.420 I/BLANKET-TEST( 4627): tamam: davet koduyla buluştular
+12-30 20:44:22.420 I/BLANKET-TEST( 4627): tamam: kamera açık
+12-30 20:44:23.085 I/BLANKET-TEST( 4627): tamam: kamera görüntüsü geliyor
+12-30 20:44:23.291 I/BLANKET-TEST( 4627): tamam: mesaj geldi
+12-30 20:44:26.267 I/BLANKET-TEST( 4627): tamam: menüden tasarruf açıldı
+12-30 20:44:27.344 I/BLANKET ( 4627): kamera hızı: (15, 15), seçenekler: [(15, 15), (7, 30), (15, 30), (30, 30)]
+12-30 20:44:27.538 I/BLANKET-TEST( 4627): tamam: menüden kapandı
+12-30 20:44:29.128 I/BLANKET ( 4627): kamera hızı: (15, 30), seçenekler: [(15, 15), (7, 30), (15, 30), (30, 30)]
+12-30 20:44:34.160 I/BLANKET-TEST( 4627): tamam: ekran paylaşımı başladı
+12-30 20:44:35.922 I/BLANKET ( 4627): kamera hızı: (15, 30), seçenekler: [(15, 15), (7, 30), (15, 30), (30, 30)]
+12-30 20:44:37.706 I/BLANKET-TEST( 4627): tamam: ekran kareleri geliyor
+12-30 20:44:37.712 I/BLANKET-TEST( 4627): tamam: ekran siyah değil
+12-30 20:44:37.712 I/BLANKET-TEST( 4627): ekran boyu (590, 1280)
+12-30 20:44:37.713 I/BLANKET-TEST( 4627): tamam: görüntü kırpılmıyor
+12-30 20:44:38.913 I/BLANKET-TEST( 4627): tamam: seviye karşıda
+12-30 20:44:39.114 I/BLANKET-TEST( 4627): tamam: izleyen kıstı
+12-30 20:44:39.905 I/BLANKET-TEST( 4627): tamam: çubuğa dokununca ortaya geldi
+12-30 20:44:45.963 I/BLANKET-TEST( 4627): tamam: yüzen yer karşıya gitti
+12-30 20:44:48.144 I/BLANKET-TEST( 4627): tamam: yüzen pencereden tepki gitti
+12-30 20:44:49.941 I/BLANKET-TEST( 4627): tamam: mikrofon kapandı (1. dokunuş)
+12-30 20:44:54.610 I/BLANKET-TEST( 4627): tamam: mikrofon açıldı (1. dokunuş)
+12-30 20:44:55.309 I/BLANKET-TEST( 4627): tamam: kamera kapandı (1. dokunuş)
+12-30 20:44:56.538 I/BLANKET-TEST( 4627): tamam: kamera açıldı (1. dokunuş)
+12-30 20:45:01.025 I/BLANKET ( 4627): kamera hızı: (15, 30), seçenekler: [(15, 15), (7, 30), (15, 30), (30, 30)]
+12-30 20:45:02.214 I/BLANKET-TEST( 4627): tamam: arka planda açılan kamera görüntü veriyor
+12-30 20:45:02.826 I/BLANKET-TEST( 4627): tamam: mesaj gelince düğme çıktı
+12-30 20:45:13.471 I/BLANKET-TEST( 4627): tamam: dikey: klavye açıldı
+12-30 20:45:16.079 I/BLANKET-TEST( 4627): tamam: dikey: ok düğmesi klavyeyi kapattı
+12-30 20:45:17.595 I/BLANKET-TEST( 4627): tamam: dikey: klavye açıldı
+12-30 20:45:19.864 I/BLANKET-TEST( 4627): tamam: dikey: dışarı dokununca kapandı
+12-30 20:45:20.378 I/BLANKET-TEST( 4627): tamam: dikey: klavye açıldı
+12-30 20:45:25.011 I/BLANKET-TEST( 4627): tamam: dikey: gönderince kapandı
+12-30 20:45:25.011 I/BLANKET-TEST( 4627): tamam: dikey: mesaj gitti
+12-30 20:45:25.334 I/BLANKET-TEST( 4627): tamam: paylaşan açınca küçültme
+12-30 20:45:25.735 I/BLANKET-TEST( 4627): tamam: paylaşan açınca gelen kare küçük
+12-30 20:45:25.735 I/BLANKET-TEST( 4627): paylaşan tasarruf boyu (393, 853)
+12-30 20:45:26.120 I/BLANKET ( 4627): kamera hızı: (15, 15), seçenekler: [(15, 15), (7, 30), (15, 30), (30, 30)]
+12-30 20:45:53.739 I/BLANKET-TEST( 4627): ölçüm tasarruf açık: [64, 59, 53]
+12-30 20:45:53.940 I/BLANKET-TEST( 4627): tamam: paylaşan kapatınca tam ayar
+12-30 20:45:54.301 I/BLANKET ( 4627): kamera hızı: (15, 30), seçenekler: [(15, 15), (7, 30), (15, 30), (30, 30)]
+12-30 20:46:21.942 I/BLANKET-TEST( 4627): ölçüm tasarruf kapalı: [92, 87, 87]
+12-30 20:46:21.942 I/BLANKET-TEST( 4627): paylaşan tam boy (590, 1280)
+12-30 20:46:22.543 I/BLANKET-TEST( 4627): tamam: izleyen açınca küçültme
+12-30 20:46:22.543 I/BLANKET-TEST( 4627): tamam: izleyen açınca gelen kare küçük
+12-30 20:46:22.543 I/BLANKET-TEST( 4627): izleyen tasarruf boyu (393, 853)
+12-30 20:46:50.545 I/BLANKET-TEST( 4627): ölçüm tasarruf açık: [51, 54, 49]
+12-30 20:46:51.147 I/BLANKET-TEST( 4627): tamam: izleyen kapatınca tam ayar
+12-30 20:47:19.153 I/BLANKET-TEST( 4627): ölçüm tasarruf kapalı: [91, 85, 83]
+12-30 20:47:19.153 I/BLANKET-TEST( 4627): izleyen tam boy (590, 1280)
+12-30 20:47:21.051 I/ContentCaptureHelper( 1182): Setting logging level to DEBUG
+12-30 20:47:21.987 I/BLANKET-TEST( 4627): tamam: ekran döndü
+12-30 20:47:23.906 I/BLANKET-TEST( 4627): tamam: paylaşım bitti
+12-30 20:47:24.323 I/BLANKET-TEST( 4627): tamam: video paylaşımda
+12-30 20:47:24.641 I/BLANKET ( 4627): kamera hızı: (15, 30), seçenekler: [(15, 15), (7, 30), (15, 30), (30, 30)]
+12-30 20:47:28.525 I/BLANKET-TEST( 4627): tamam: video kareleri geliyor
+12-30 20:47:28.526 I/BLANKET-TEST( 4627): tamam: video oranı doğru
+12-30 20:47:28.526 I/BLANKET-TEST( 4627): tamam: video sesi yola çıkıyor
+12-30 20:47:56.558 I/BLANKET-TEST( 4627): ölçüm video oynarken: [150, 147, 149]
+12-30 20:47:59.943 I/BLANKET-TEST( 4627): tamam: duraklatıldı
+12-30 20:48:00.146 I/BLANKET-TEST( 4627): tamam: sarıldı
+12-30 20:48:00.370 I/BLANKET-TEST( 4627): tamam: sarınca ses yine geliyor
+12-30 20:48:01.080 I/BLANKET-TEST( 4627): tamam: tepki karşıya ulaştı
+12-30 20:48:07.868 I/BLANKET-TEST( 4627): tamam: video bitti
+12-30 20:48:07.971 E/BLANKET ( 4627): video
+12-30 20:48:07.971 E/BLANKET ( 4627): androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-30 20:48:07.971 E/BLANKET ( 4627): 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:737)
+12-30 20:48:07.971 E/BLANKET ( 4627): 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:707)
+12-30 20:48:07.971 E/BLANKET ( 4627): 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-30 20:48:07.971 E/BLANKET ( 4627): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-30 20:48:07.971 E/BLANKET ( 4627): 	at android.os.Looper.loop(Looper.java:294)
+12-30 20:48:07.971 E/BLANKET ( 4627): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-30 20:48:07.971 E/BLANKET ( 4627): Caused by: androidx.media3.exoplayer.source.UnrecognizedInputFormatException: None of the available extractors (FragmentedMp4Extractor, Mp4Extractor, FlvExtractor, FlacExtractor, WavExtractor, AmrExtractor, PsExtractor, OggExtractor, TsExtractor, MatroskaExtractor, AdtsExtractor, Ac3Extractor, Ac4Extractor, Mp3Extractor, AviExtractor, JpegExtractor, PngExtractor, WebpExtractor, BmpExtractor, HeifExtractor, AvifExtractor) could read the stream. {contentIsMalformed=false, dataType=1}
+12-30 20:48:07.971 E/BLANKET ( 4627): 	at androidx.media3.exoplayer.source.BundledExtractorsAdapter.init(BundledExtractorsAdapter.java:108)
+12-30 20:48:07.971 E/BLANKET ( 4627): 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1100)
+12-30 20:48:07.971 E/BLANKET ( 4627): 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:450)
+12-30 20:48:07.971 E/BLANKET ( 4627): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-30 20:48:07.971 E/BLANKET ( 4627): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-30 20:48:07.971 E/BLANKET ( 4627): 	at java.lang.Thread.run(Thread.java:1012)
+12-30 20:48:09.324 I/BLANKET ( 4627): kamera hızı: (15, 30), seçenekler: [(15, 15), (7, 30), (15, 30), (30, 30)]
+12-30 20:48:10.188 I/ContentCaptureHelper( 1182): Setting logging level to DEBUG
+12-30 20:48:10.869 I/BLANKET-TEST( 4627): tamam: bozuk dosya odayı düşürmez
+12-30 20:48:11.085 I/BLANKET-TEST( 4627): tamam: öbürü paylaşıyor
+12-30 20:48:11.862 I/BLANKET ( 4627): kamera hızı: (15, 30), seçenekler: [(15, 15), (7, 30), (15, 30), (30, 30)]
+12-30 20:48:17.298 I/BLANKET-TEST( 4627): tamam: ayrıldığı görüldü
+12-30 20:48:23.929 I/BLANKET-TEST( 4627): tamam: davetle girildi
+12-30 20:48:24.115 I/BLANKET ( 4627): kamera hızı: (15, 30), seçenekler: [(15, 15), (7, 30), (15, 30), (30, 30)]
+12-30 20:48:28.924 I/BLANKET-TEST( 4627): tamam: linkle doğrudan girildi
+12-30 20:48:32.736 I/AndroidRuntime( 4608): VM exiting with result code 0.
