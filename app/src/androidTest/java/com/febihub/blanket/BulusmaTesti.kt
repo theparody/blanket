@@ -116,6 +116,15 @@ class BulusmaTesti {
         throw AssertionError("yüzen düğme yok: $ad")
     }
 
+    /** Yüklü emülatörde dokunuş kaybolabilir: 6 saniyede sonuç yoksa yeniden dokunur, üçüncüde de olmazsa hata sayar. */
+    private fun yuzenDokun(c: UiDevice, ad: String, ne: String, kosul: () -> Boolean) {
+        repeat(3) { t ->
+            yuzenAc(c, ad).click()
+            repeat(30) { if (kosul()) { Log.i("BLANKET-TEST", "tamam: $ne (${t + 1}. dokunuş)"); return }; Thread.sleep(200) }
+        }
+        bekle(ne, 5, kosul)
+    }
+
     private fun klavye(c: UiDevice) = c.executeShellCommand("dumpsys input_method").contains("mInputShown=true")
 
     /** Klavye üç yoldan da kapanmalı: ok düğmesi, dışarı dokunma, mesaj gönderme. Yazma alanı hep klavyenin üstünde kalmalı. */
@@ -184,10 +193,10 @@ class BulusmaTesti {
         val gt = java.util.concurrent.atomic.AtomicReference<Tepki>(); val dt = Thread { runCatching { kotlinx.coroutines.runBlocking { b.tepkiler.collect { gt.set(it) } } } }.apply { start() }; Thread.sleep(300)
         kalp.click(); bekle("yüzen pencereden tepki gitti") { gt.get()?.tur == TepkiTuru.Kalp }; dt.interrupt(); cek("6b-yuzen-ayar")
         // Mikrofon ve kamera Blanket'e dönmeden açılıp kapanır, karşı taraf da görür.
-        yuzenAc(cihaz, "Mikrofonu kapat").click(); bekle("mikrofon kapandı") { !a.d().mikrofon && b.d().kisiler.first().mikrofon.not() }
-        yuzenAc(cihaz, "Mikrofonu aç").click(); bekle("mikrofon açıldı") { a.d().mikrofon && b.d().kisiler.first().mikrofon }
-        yuzenAc(cihaz, "Kamerayı kapat").click(); bekle("kamera kapandı") { !b.d().kisiler.first().kamera }; cek("6c-kamera-kapali")
-        yuzenAc(cihaz, "Kamerayı aç").click(); bekle("kamera açıldı") { b.d().kisiler.first().kamera }
+        yuzenDokun(cihaz, "Mikrofonu kapat", "mikrofon kapandı") { !a.d().mikrofon && b.d().kisiler.first().mikrofon.not() }
+        yuzenDokun(cihaz, "Mikrofonu aç", "mikrofon açıldı") { a.d().mikrofon && b.d().kisiler.first().mikrofon }
+        yuzenDokun(cihaz, "Kamerayı kapat", "kamera kapandı") { !b.d().kisiler.first().kamera }; cek("6c-kamera-kapali")
+        yuzenDokun(cihaz, "Kamerayı aç", "kamera açıldı") { b.d().kisiler.first().kamera }
         val k1 = kam.get(); bekle("arka planda açılan kamera görüntü veriyor") { kam.get() > k1 + 5 }
         // Sohbet düğmesi yalnız okunmamış mesaj varken filmin üstüne çıkar.
         assertTrue("mesaj yokken düğme yok", b.d().paylasan?.dugmeYeri == null)
@@ -249,9 +258,15 @@ class BulusmaTesti {
         Suren.oda.value = null
         assertNotNull(cihaz.wait(Until.findObject(By.text("Oda aç")), 15_000))
         bekle("ayrıldığı görüldü") { b.d().kisiler.isEmpty() }
-        // Davet sayfasının açtığı adres kodu doldurmalı ama kendiliğinden odaya girmemeli.
+        // Adı bilinmeyene kod dolu giriş ekranı çıkar.
+        baglam.getSharedPreferences("blanket", Context.MODE_PRIVATE).edit().putString("ad", "").commit()
         baglam.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("blanket://oda/K7M2-Q9XZ")).setPackage(baglam.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         assertNotNull(cihaz.wait(Until.findObject(By.text("Film odasına davetlisin")), 15_000)); cek("13-davet"); assertTrue(Suren.oda.value == null)
         cihaz.findObject(By.text("Katıl")).click(); bekle("davetle girildi") { Suren.oda.value?.durum?.value?.kod == "K7M2Q9XZ" }
+        // Adı bilinen, linke dokununca doğrudan girer; kamerası ve mikrofonu kapalıdır.
+        Suren.oda.value = null; assertNotNull(cihaz.wait(Until.findObject(By.text("Oda aç")), 15_000))
+        baglam.getSharedPreferences("blanket", Context.MODE_PRIVATE).edit().putString("ad", "Ferhat").commit()
+        baglam.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://theparody.github.io/blanket/#ABCD-EFGH")).setPackage(baglam.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        bekle("linkle doğrudan girildi") { Suren.oda.value?.durum?.value?.let { it.kod == "ABCDEFGH" && it.ad == "Ferhat" && !it.mikrofon && !it.kamera } == true }; cek("14-linkle")
     }
 }

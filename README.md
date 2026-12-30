@@ -31,6 +31,8 @@ Film telefonundaysa ekran paylaşmana gerek yok: film düğmesinden **Telefondak
 
 Uygulama linkin başını `docs/davet.txt` dosyasından okur. Sayfa taşınınca yalnız o satırı değiştirmek yeter, uygulamayı güncellemek gerekmez. `#` ile biten adreste kod sunucuya gitmez; `?oda=` ile biten adreste sitenin kayıtlarına düşebilir.
 
+Uygulama yüklüyse link sayfaya uğramadan Blanket'i açar (Android App Links). Bunun için `theparody.github.io` deposunda `.well-known/assetlinks.json` bulunur ve imza parmak izini taşır; imza anahtarı değişirse o dosya da güncellenmelidir. Android bu dosyayı uygulama kurulurken okur.
+
 ## Nasıl çalışır
 
 Görüntü, ses ve sohbet telefonlar arasında doğrudan ve şifreli gider (WebRTC); hiçbir sunucuda durmaz. Telefonların birbirini bulması için ortak MQTT sunucuları kullanılır (EMQX, HiveMQ, Mosquitto; üçü birden, biri çökerse öbürleri yeter). Buluşma mesajları davet kodundan türetilen anahtarla şifrelenir, sunucular kodu ve içeriği göremez. Bu sunucular ücretsiz deneme hizmetidir, kesintisizlik sözü vermezler.
